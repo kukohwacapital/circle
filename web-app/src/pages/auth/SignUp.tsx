@@ -4,7 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 
 import LoginSvg from "@/assets/authenticate.svg";
-import Logo from "@/assets/open-sacco.png";
+import Logo from "@/assets/circle-logo.svg";
 // import { apiBaseUrl } from "@/constants";
 // components
 import FormInput from "@/components/FormInput";

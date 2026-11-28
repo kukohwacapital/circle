@@ -190,6 +190,7 @@ DEFAULT_CORS_ALLOWED_ORIGINS = [
     "http://localhost:3000",
     "http://127.0.0.1:3000",
     "https://open-sacco.vercel.app",
+    "https://*.app.github.dev",
 ]
 
 # Keep the deployed frontend origin explicit.  Do not read this value from the
@@ -200,11 +201,13 @@ CORS_ALLOWED_ORIGINS = DEFAULT_CORS_ALLOWED_ORIGINS
 # Required for unsafe methods (POST/PUT/PATCH/DELETE) when CSRF checks are in play.
 CSRF_TRUSTED_ORIGINS = [
     "https://open-sacco.vercel.app",
+    "https://*.app.github.dev",
 ]
 
 # Covers Vercel preview deployments like https://open-sacco-git-branch.vercel.app
 CORS_ALLOWED_ORIGIN_REGEXES = [
     r"^https://.*\.vercel\.app$",
+    r"^https://.*\.app\.github\.dev$",
 ]
 
 REST_FRAMEWORK = {

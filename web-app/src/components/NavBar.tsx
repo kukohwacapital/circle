@@ -2,7 +2,7 @@ import { FC, useEffect, useRef, useState } from "react";
 import { Link  } from "react-router-dom";
 
 // import ProfilePlaceholder from "@/assets/profile-placeholder.png";
-import Logo from "@/assets/open-sacco.png";
+import Logo from "@/assets/circle-logo.svg";
 // components
 import LucideIcon from "./LucideIcon";
 // context and custom hook
@@ -75,7 +75,7 @@ const NavBar: FC<NavBarProps> = ({
   return (
     <div className="fixed left-0 top-0 z-40 flex h-16 w-full items-center justify-between border-b border-slate-200 bg-blue-700 px-3 text-white shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100">
       <div className="flex items-center">
-        <img src={Logo} alt="Open SACCO logo" className="w-20 h-20" />
+        <img src={Logo} alt="Circle logo" className="w-20 h-20" />
         <div
           className="lg:hidden cursor-pointer"
           onClick={handleMobileMenuToggle}

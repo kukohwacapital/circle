@@ -39,7 +39,7 @@ import { formatDate } from "@/lib/utils";
 const money = (value: number) =>
   Number(value || 0).toLocaleString(undefined, {
     style: "currency",
-    currency: "KES",
+    currency: "USD",
     maximumFractionDigits: 0,
   });
 
@@ -135,7 +135,7 @@ const DashBoard = () => {
         <div>
           <p className="text-sm font-medium text-blue-700 dark:text-blue-400">Operations overview</p>
           <h1 className="mt-1 text-3xl font-semibold tracking-tight">Good day, {profile?.username || "there"}</h1>
-          <p className="mt-2 text-sm text-slate-500">A live view of the SACCO’s member activity, savings, and loan pipeline.</p>
+          <p className="mt-2 text-sm text-slate-500">A live view of the Circle’s member activity, savings, and loan pipeline.</p>
         </div>
       </div>
 

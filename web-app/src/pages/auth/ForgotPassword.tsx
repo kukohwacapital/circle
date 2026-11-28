@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import Spinner from "@/components/Spinner";
 import { toast } from "react-toastify";
 
-import Logo from "@/assets/open-sacco.png";
+import Logo from "@/assets/circle-logo.svg";
 import ForgotPasswordSvg from "@/assets/forgot-password.png";
 
 // components

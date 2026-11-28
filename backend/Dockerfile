@@ -14,13 +14,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # Upgrade pip
-RUN pip install --upgrade pip
+RUN pip install --default-timeout=100 --retries 15 --upgrade pip
 
 # Copy the requirements file
 COPY requirements.txt .
 
 # Install dependencies
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --default-timeout=100 --retries 15 --no-cache-dir -r requirements.txt
 
 # Copy the project files
 COPY . .

@@ -15,7 +15,7 @@ import { TransactionProps } from "@/services/transactions";
 const currency = (amount: number) =>
   Number(amount || 0).toLocaleString(undefined, {
     style: "currency",
-    currency: "KES",
+    currency: "USD",
     minimumFractionDigits: 2,
   });
 

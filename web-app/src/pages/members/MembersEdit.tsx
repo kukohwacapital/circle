@@ -690,7 +690,7 @@ const MembersEdit = () => {
                           type="number"
                           min="0"
                           step="0.01"
-                          placeholder="KES 100,000"
+                          placeholder="USD 1,000"
                           {...field}
                         />
                       </FormControl>
