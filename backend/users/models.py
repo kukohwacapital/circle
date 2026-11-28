@@ -10,6 +10,7 @@ class User(AbstractUser):
     FINANCE = "FI"
     LOAN = "LO"
     ACCOUNTANT = "AC"
+    MEMBER = "ME"
 
     ROLE_CHOICES = (
         (ADMIN, 'Admin'),
@@ -18,19 +19,22 @@ class User(AbstractUser):
         (FINANCE, 'Finance Officer'),
         (LOAN, 'Loan Officer'),
         (ACCOUNTANT, 'Accountant'),
+        (MEMBER, 'Member'),
     )
 
     email = models.EmailField(unique=True)
     role = models.CharField(
         max_length=2,
         choices=ROLE_CHOICES,
-        default=ACCOUNTANT
+        default=MEMBER
     )
     profile_image = models.ImageField(
         upload_to='users',
         blank=True,
         null=True
     )
+
+    member = models.OneToOneField('members.Member', on_delete=models.SET_NULL, null=True, blank=True, related_name='user_account')
 
     USERNAME_FIELD = 'email'   #  login with email
     REQUIRED_FIELDS = ['username']  #  still required for superuser

@@ -5,6 +5,7 @@ import { RootLayout } from "@/RootLayout.tsx";
 import App from "../App.tsx";
 import ErrorPage from "../pages/ErrorPage.tsx";
 import DashBoard from "../pages/DashBoard.tsx";
+import MyCircles from "../pages/circles/MyCircles.tsx";
 // authentication
 import SignIn from "../pages/auth/SignIn.tsx";
 import SignUp from "../pages/auth/SignUp.tsx";
@@ -68,7 +69,8 @@ export const router = createBrowserRouter([
         path: "/",
         element: <App />, // dashboard shell
         children: [
-          { index: true, element: <DashBoard /> },
+          { index: true, element: <MyCircles /> },
+          { path: "admin-dashboard", element: <DashBoard /> },
           { path: "members", element: protectedModulePage("members", <Members />) },
           { path: "members/edit/:memberId?", element: protectedModulePage("members", <MembersEdit />) },
           { path: "members/view/:memberId?", element: protectedModulePage("members", <MembersView />) },

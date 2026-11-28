@@ -74,7 +74,7 @@ class RegisterView(generics.CreateAPIView):
         - role (optional)
     """
     queryset = User.objects.all()
-    permission_classes = (HasUserManagementAccess,)
+    permission_classes = (AllowAny,)
     serializer_class = RegisterSerializer
 
     def create(self, request, *args, **kwargs):

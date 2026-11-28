@@ -25,6 +25,10 @@ class SavingsProduct(models.Model):
 
     is_active = models.BooleanField(default=True)
 
+    invite_code = models.CharField(max_length=16, unique=True, blank=True, null=True)
+    created_by = models.ForeignKey("users.User", on_delete=models.SET_NULL, null=True, blank=True, related_name="created_circles")
+    target_contribution = models.DecimalField(max_digits=12, decimal_places=2, default=50)
+    commission_rate = models.DecimalField(max_digits=5, decimal_places=2, default=2.00)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
@@ -114,6 +118,10 @@ class SavingsTransaction(models.Model):
         on_delete=models.PROTECT
     )
 
+    status = models.CharField(max_length=20, default="confirmed")
+    payment_method = models.CharField(max_length=30, default="EcoCash")
+    external_reference = models.CharField(max_length=100, blank=True, default="")
+    commission_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

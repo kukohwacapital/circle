@@ -67,7 +67,7 @@ const SignUp: FC = () => {
       <div className="lg:w-1/2 w-full">
         <div className="w-full h-full flex  flex-col  items-center justify-center">
           <div className="mb-2">
-            <img src={Logo} alt="Open sacco logo" className="w-32 h-32" />
+            <img src={Logo} alt="Circle logo" className="w-32 h-32" />
             <h3 className="pb-3 text-lg">Create account!</h3>
           </div>
           <form className="w-72 space-y-4" onSubmit={handleSignup}>

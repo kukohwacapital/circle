@@ -18,9 +18,15 @@ const sidebarItems: Array<{
   module?: AppModule;
 }> = [
   {
-    label: "Dashboard",
-    icon: "BarChart4",
+    label: "My Circles",
+    icon: "Users",
     to: "/",
+  },
+  {
+    label: "Admin Overview",
+    icon: "BarChart4",
+    to: "/admin-dashboard",
+    module: "members",
   },
   {
     label: "Members",
