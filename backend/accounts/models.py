@@ -29,6 +29,8 @@ class SavingsProduct(models.Model):
     created_by = models.ForeignKey("users.User", on_delete=models.SET_NULL, null=True, blank=True, related_name="created_circles")
     target_contribution = models.DecimalField(max_digits=12, decimal_places=2, default=50)
     commission_rate = models.DecimalField(max_digits=5, decimal_places=2, default=2.00)
+    circle_type = models.CharField(max_length=20, default="rotating")
+    current_round = models.PositiveIntegerField(default=1)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
@@ -61,6 +63,8 @@ class SavingsAccount(models.Model):
     )
 
     is_active = models.BooleanField(default=True)
+    payout_position = models.PositiveIntegerField(default=1)
+    has_received_payout = models.BooleanField(default=False)
     opened_at = models.DateTimeField(auto_now_add=True)
 
     def save(self, *args, **kwargs):
@@ -122,6 +126,7 @@ class SavingsTransaction(models.Model):
     payment_method = models.CharField(max_length=30, default="EcoCash")
     external_reference = models.CharField(max_length=100, blank=True, default="")
     commission_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    round_number = models.PositiveIntegerField(default=1)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
