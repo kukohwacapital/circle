@@ -173,7 +173,7 @@ class RegisterSerializer(serializers.ModelSerializer):
             first_name=first_name,
             middle_name="-",
             last_name=last_name,
-            national_id=f"ID-{uuid.uuid4().hex[:10].upper()}",
+            national_id=(request.data.get("national_id") or validated_data.get("national_id") or f"ID-{uuid.uuid4().hex[:10].upper()}"),
             phone_number=phone_number,
             email=validated_data["email"],
             date_of_birth=datetime.date(1995, 1, 1),

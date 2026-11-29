@@ -50,7 +50,7 @@ const columns: ColumnDef<MemberProps>[] = [
   { accessorKey: "phone_number", header: "Phone Number" },
   {
     accessorKey: "national_id",
-    header: "ID Number",
+    header: "National ID",
   },
   {
     accessorKey: "status",
