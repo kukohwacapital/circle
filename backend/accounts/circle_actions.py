@@ -203,7 +203,10 @@ def review_member(request):
     return Response({"status": "declined"})
 
 def dismiss_removed(request):
-    member = _get_or_create_member(request.user)
+    member = getattr(request.user, "member", None)
+    if not member:
+        from members.models import Member
+        member = Member.objects.filter(email=request.user.email).first()
     accs = SavingsAccount.objects.filter(member=member, product_id=request.data.get("circle_id"), membership_status__in=("removed", "declined"))
     SavingsTransaction.objects.filter(account__in=accs).delete()
     accs.delete()
