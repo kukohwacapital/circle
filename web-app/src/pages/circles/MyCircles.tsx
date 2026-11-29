@@ -220,7 +220,7 @@ export default function MyCircles() {
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-4 text-right">
-                  <div><p className="text-xs text-slate-400">Gross Round Pot</p><p className="text-lg font-bold">US${Number(c.round_pool).toFixed(2)}</p></div>
+                  <div><p className="text-xs text-slate-400">{c.circle_type === "goal" ? "Total Pool Raised" : "Gross Round Pot"}</p><p className="text-lg font-bold">US${Number(c.round_pool).toFixed(2)}</p></div>
                   <div><p className="text-xs text-slate-400">Circle Fee ({c.commission_rate}%)</p><p className="text-lg font-bold text-amber-400">-US${Number(c.round_fee).toFixed(2)}</p></div>
                   <div><p className="text-xs text-slate-400">Net Payout</p><p className="text-lg font-bold text-emerald-400">US${Number(c.net_round_payout).toFixed(2)}</p></div>
                 </div>
@@ -239,7 +239,7 @@ export default function MyCircles() {
               {c.is_treasurer && Number(c.round_fee) > 0 && (
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm">
                   <div>
-                    <span className="font-semibold text-amber-700 dark:text-amber-300 flex items-center gap-1.5"><DollarSign className="w-4 h-4" /> Kukohwa Round Fee: US${Number(c.round_fee).toFixed(2)} ({c.fee_status.toUpperCase()})</span>
+                    <span className="font-semibold text-amber-700 dark:text-amber-300 flex items-center gap-1.5"><DollarSign className="w-4 h-4" /> {c.circle_type === "goal" ? "Kukohwa Pool Fee" : "Kukohwa Round Fee"}: US${Number(c.round_fee).toFixed(2)} ({c.fee_status.toUpperCase()})</span>
                     {c.fee_reference && <span className="text-xs text-slate-700 dark:text-slate-300">Ref: {c.fee_reference}</span>}
                   </div>
                   {c.fee_status === "unpaid" && (
@@ -253,6 +253,47 @@ export default function MyCircles() {
                   )}
                 </div>
               )}
+              {!c.is_completed && c.circle_type === "goal" && (() => {
+                const raised = Number(c.pool_total || 0);
+                const goal = Number(c.target_contribution || 0);
+                const hasGoal = goal > 0;
+                const pct = hasGoal ? Math.min(100, Math.round((raised / goal) * 100)) : 100;
+                const remaining = hasGoal ? Math.max(0, goal - raised) : 0;
+                return (
+                  <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 space-y-3">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <div>
+                        <span className="text-xl font-extrabold text-emerald-500">US${raised.toFixed(2)}</span>
+                        <span className="text-xs text-slate-600 dark:text-slate-300 ml-1.5">
+                          {hasGoal ? <>raised of <strong>US${goal.toFixed(2)}</strong> goal ({pct}%)</> : "raised • Open Shared Pool (contribute any amount anytime)"}
+                        </span>
+                      </div>
+                      {hasGoal && (
+                        <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                          {remaining === 0 ? "Goal Reached! 🎉" : `US$${remaining.toFixed(2)} to go`}
+                        </span>
+                      )}
+                    </div>
+                    {hasGoal && (
+                      <div className="h-3 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                        <div className="h-full rounded-full bg-gradient-to-r from-blue-500 to-emerald-500 transition-all duration-500" style={{ width: `${pct}%` }} />
+                      </div>
+                    )}
+                    {c.is_treasurer && c.members?.length > 0 && Number(c.round_pool) > 0 && (
+                      <div className="grid sm:grid-cols-3 gap-2 pt-1">
+                        <select className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 px-3 py-1.5 text-xs font-medium" value={payoutRecipients[c.id] || ""} onChange={(e) => setPayoutRecipients({ ...payoutRecipients, [c.id]: e.target.value })}>
+                          <option value="">Disburse to: Select recipient...</option>
+                          {c.members.map((m: any) => (
+                            <option key={m.account_number} value={m.account_number}>Disburse to: {m.name}</option>
+                          ))}
+                        </select>
+                        <input className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 px-3 py-1.5 text-xs" placeholder="Disbursement Note (Optional)" value={payoutRefs[c.id] || ""} onChange={(e) => setPayoutRefs({ ...payoutRefs, [c.id]: e.target.value })} />
+                        <button type="button" disabled={!payoutRecipients[c.id] || (Number(c.round_fee) > 0 && c.fee_status !== "paid")} onClick={() => handleDisburse(c.id, payoutRecipients[c.id])} className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed px-3.5 py-1.5 text-xs font-semibold text-white"><Send className="w-3.5 h-3.5" /> {Number(c.round_fee) > 0 && c.fee_status !== "paid" ? `Confirm US$${Number(c.round_fee).toFixed(2)} Pool Fee First` : `Disburse US$${Number(c.net_round_payout).toFixed(2)}`}</button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
               {!c.is_completed && c.circle_type === "rotating" && (
                 <div className="space-y-3 rounded-xl border border-blue-500/30 bg-blue-500/10 p-4">
                   {c.is_treasurer && (() => {
@@ -341,12 +382,12 @@ export default function MyCircles() {
                 <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
                   {c.members.map((m: any) => (
                     <div key={m.account_number} className="flex items-center justify-between rounded-lg border border-slate-200 dark:border-slate-800 px-3 py-2 text-sm">
-                      <div><p className="font-medium">{c.circle_type === "rotating" && <span className="font-mono text-xs text-blue-400 mr-1.5">#{m.payout_position}</span>}{m.name} {m.has_received_payout && <span className="text-xs text-emerald-400">(Paid Out ✓)</span>}</p><p className="text-xs text-slate-400">Round Paid: US${Number(m.confirmed_total).toFixed(2)}</p></div>
+                      <div><p className="font-medium">{c.circle_type === "rotating" && <span className="font-mono text-xs text-blue-400 mr-1.5">#{m.payout_position}</span>}{m.name} {m.has_received_payout && <span className="text-xs text-emerald-400">(Paid Out ✓)</span>}</p><p className="text-xs text-slate-400">{c.circle_type === "goal" ? "Total Contributed" : "Round Paid"}: US${Number(m.confirmed_total).toFixed(2)}</p></div>
                       <div className="flex items-center gap-1.5">
-                        {m.status === "confirmed" && <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-medium text-emerald-400"><CheckCircle2 className="w-3.5 h-3.5" /> Paid</span>}
-                        {m.status === "pending" && <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-medium text-amber-400"><Clock className="w-3.5 h-3.5" /> Pending</span>}
-                        {m.status === "partial" && <span className="inline-flex items-center gap-1 rounded-full bg-blue-500/15 px-2.5 py-0.5 text-xs font-medium text-blue-400">Partial</span>}
-                        {m.status === "unpaid" && <span className="inline-flex items-center gap-1 rounded-full bg-red-500/15 px-2.5 py-0.5 text-xs font-medium text-red-400"><XCircle className="w-3.5 h-3.5" /> Unpaid</span>}
+                        {c.circle_type === "rotating" && m.status === "confirmed" && <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-medium text-emerald-400"><CheckCircle2 className="w-3.5 h-3.5" /> Paid</span>}
+                        {c.circle_type === "rotating" && m.status === "pending" && <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-medium text-amber-400"><Clock className="w-3.5 h-3.5" /> Pending</span>}
+                        {c.circle_type === "rotating" && m.status === "partial" && <span className="inline-flex items-center gap-1 rounded-full bg-blue-500/15 px-2.5 py-0.5 text-xs font-medium text-blue-400">Partial</span>}
+                        {c.circle_type === "rotating" && m.status === "unpaid" && <span className="inline-flex items-center gap-1 rounded-full bg-red-500/15 px-2.5 py-0.5 text-xs font-medium text-red-400"><XCircle className="w-3.5 h-3.5" /> Unpaid</span>}
                         {m.can_remove && <button type="button" title="Remove member" onClick={() => handleRemoveMember(m.account_number, m.name)} className="text-slate-500 hover:text-red-400 p-1"><UserMinus className="w-3.5 h-3.5" /></button>}
                       </div>
                     </div>
