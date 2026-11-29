@@ -170,7 +170,7 @@ export default function MyCircles() {
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <button type="button" onClick={async () => { await api.post("/circles/join/", { invite_code: c.invite_code }); toast.success("Rejoin request sent to Treasurer!"); loadCircles(lookupCode); }} className="rounded-lg bg-blue-600 hover:bg-blue-500 px-3.5 py-2 text-xs font-semibold text-white">{c.is_declined_member ? "Request Again" : "Request to Rejoin"}</button>
-                    <button type="button" onClick={async () => { await api.post("/circles/dismiss_removed/", { circle_id: c.id }); toast.success("Removed from your list."); loadCircles(lookupCode); }} className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Delete from My Circles</button>
+                    <button type="button" onClick={async () => { await api.post("/circles/dismiss_removed/", { circle_id: c.id }); const km = JSON.parse(localStorage.getItem("circle_known_names") || "{}"); delete km[String(c.id)]; localStorage.setItem("circle_known_names", JSON.stringify(km)); toast.success("Removed from your list."); loadCircles(lookupCode); }} className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Delete from My Circles</button>
                   </div>
                 </div>
                 {c.my_contributions?.length > 0 && (
@@ -232,7 +232,7 @@ export default function MyCircles() {
                     <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">The Treasurer has officially ended this circle. No further contributions are accepted; all records remain archived below.</p>
                   </div>
                   {!c.is_treasurer && (
-                    <button type="button" onClick={async () => { if (!window.confirm(`Remove "${c.name}" from your My Circles list?`)) return; await api.post("/circles/leave_completed/", { circle_id: c.id }); toast.success("Completed circle removed from your list."); loadCircles(lookupCode); }} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"><Trash2 className="w-3.5 h-3.5 text-red-400" /> Delete from My Circles</button>
+                    <button type="button" onClick={async () => { if (!window.confirm(`Remove "${c.name}" from your My Circles list?`)) return; await api.post("/circles/leave_completed/", { circle_id: c.id }); const km = JSON.parse(localStorage.getItem("circle_known_names") || "{}"); delete km[String(c.id)]; localStorage.setItem("circle_known_names", JSON.stringify(km)); toast.success("Completed circle removed from your list."); loadCircles(lookupCode); }} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"><Trash2 className="w-3.5 h-3.5 text-red-400" /> Delete from My Circles</button>
                   )}
                 </div>
               )}
