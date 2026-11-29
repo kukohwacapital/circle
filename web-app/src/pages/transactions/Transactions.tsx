@@ -183,7 +183,6 @@ const Transactions = () => {
           title={tab === "members" ? "Member Transactions" : "All Transactions"}
           btnTitle="Create Transaction"
           data={filteredTransactions}
-Use code with caution.
 columns={columns}
 onClick={() => setIsCreateModalOpen(true)}
 filters="reference"
