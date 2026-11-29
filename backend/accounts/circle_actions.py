@@ -195,9 +195,11 @@ def delete_circle(request):
     user = request.user
     prod = get_object_or_404(SavingsProduct, id=request.data.get("circle_id"))
     if prod.created_by_id != user.id and not (user.is_superuser or user.role in ("AD", "MA")):
-        return Response({"detail": "Only Circle Treasurer can delete."}, status=status.HTTP_403_FORBIDDEN)
-    prod.is_active = False
-    prod.save(update_fields=["is_active"])
+        return Response({"detail": "Only the Circle Treasurer can delete this circle."}, status=status.HTTP_403_FORBIDDEN)
+    RoundPayout.objects.filter(product=prod).delete()
+    SavingsTransaction.objects.filter(account__product=prod).delete()
+    SavingsAccount.objects.filter(product=prod).delete()
+    prod.delete()
     return Response({"detail": "Circle deleted."})
 
 def remove_member(request):

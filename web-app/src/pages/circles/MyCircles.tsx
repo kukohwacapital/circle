@@ -191,7 +191,7 @@ export default function MyCircles() {
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-xl font-bold">{c.name}</h3>
-                    <span className="rounded-full bg-slate-200 dark:bg-slate-800 px-2.5 py-0.5 text-xs text-slate-700 dark:text-slate-200">{c.circle_type === "rotating" ? `Round ${c.current_round} of ${Math.max(c.total_rounds, 1)}` : "Shared Goal"}</span>
+                    <span className="rounded-full bg-slate-200 dark:bg-slate-800 px-2.5 py-0.5 text-xs text-slate-700 dark:text-slate-200">{c.is_completed ? `Completed • ${c.current_round} Round(s)` : (c.circle_type === "rotating" ? `Round ${c.current_round}` : "Shared Goal Pool")}</span>
                     {c.is_treasurer && <span className="inline-flex items-center gap-1 rounded-full bg-blue-500/15 px-2.5 py-0.5 text-xs font-medium text-blue-400"><ShieldCheck className="w-3.5 h-3.5" /> Treasurer</span>}
                     {c.is_treasurer && !c.is_completed && <button type="button" onClick={async () => { if (!window.confirm(`Mark "${c.name}" as successfully completed? Records will be archived in Completed Circles.`)) return; await api.post("/circles/end_circle/", { circle_id: c.id }); toast.success("Circle marked as Completed!"); loadCircles(lookupCode); }} className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 px-2.5 py-0.5 text-xs font-medium text-emerald-500"><CheckCircle2 className="w-3 h-3" /> End Circle</button>}
                     {c.is_treasurer && <button type="button" onClick={() => handleDeleteCircle(c.id, c.name)} className="inline-flex items-center gap-1 rounded-full bg-red-500/10 hover:bg-red-500/20 px-2.5 py-0.5 text-xs text-red-400"><Trash2 className="w-3 h-3" /> Delete</button>}
@@ -251,7 +251,7 @@ export default function MyCircles() {
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="text-sm">
                       <span className="text-xs uppercase font-bold text-blue-400 block">Round {c.current_round} Scheduled Recipient • Net Payout: US${Number(c.net_round_payout).toFixed(2)} (after {c.commission_rate}% fee)</span>
-                      <span className="font-semibold text-base">{c.current_recipient ? `#${c.current_recipient.position} ${c.current_recipient.name}` : "Continuous rotation • Round {c.current_round}"}</span>
+                      <span className="font-semibold text-base">{c.current_recipient ? `#${c.current_recipient.position} ${c.current_recipient.name}` : "Continuous rotation • Round <span className="font-bold">{c.current_round}</span>"}</span>
                     </div>
                   </div>
                   {c.is_treasurer && c.members?.length > 0 && (
