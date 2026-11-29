@@ -242,7 +242,7 @@ export default function MyCircles() {
                   )}
                 </div>
               )}
-              {c.circle_type === "rotating" && (
+              {!c.is_completed && c.circle_type === "rotating" && (
                 <div className="space-y-3 rounded-xl border border-blue-500/30 bg-blue-500/10 p-4">
                   {c.is_treasurer && (() => {
                     const unpaid = (c.members || []).filter((m: any) => m.status !== "confirmed");
@@ -284,6 +284,7 @@ export default function MyCircles() {
                   )}
                 </div>
               )}
+              {!c.is_completed && (
               <div className="rounded-xl bg-slate-50 dark:bg-slate-950/60 p-3.5 border border-slate-200 dark:border-slate-800">
                 <p className="text-xs font-semibold uppercase text-slate-400 mb-2">Log Your Contribution {c.circle_type === "rotating" ? `(Round ${c.current_round})` : ""}</p>
                 <div className="grid sm:grid-cols-4 gap-2">
@@ -295,6 +296,7 @@ export default function MyCircles() {
                   <button type="button" onClick={() => handleContribute(c.id, c.target_contribution)} className="rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium py-1.5 px-3">Submit Payment</button>
                 </div>
               </div>
+              )}
               {c.is_treasurer && c.pending_members?.length > 0 && (
                 <div className="rounded-xl border border-purple-500/30 bg-purple-500/10 p-3.5 space-y-2">
                   <p className="text-xs font-bold uppercase text-purple-700 dark:text-purple-300">Pending Join Requests ({c.pending_members.length})</p>
