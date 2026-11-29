@@ -42,6 +42,8 @@ export default function MyCircles() {
     } catch (err: any) { toast.error(err?.detail || "Invalid invite code"); }
   };
   const handleContribute = async (circleId: number, defaultAmt: string) => {
+    const refVal = (contribRefs[circleId] || "").trim();
+    if (!refVal) { toast.error("Please enter your EcoCash/InnBucks receipt or cash reference first."); return; }
     try {
       await api.post("/circles/contribute/", { circle_id: circleId, amount: contribAmounts[circleId] || defaultAmt, payment_method: contribMethods[circleId] || "EcoCash", external_reference: contribRefs[circleId] || "" });
       toast.success("Submitted for Treasurer confirmation!"); setContribRefs({ ...contribRefs, [circleId]: "" }); loadCircles(lookupCode);
@@ -195,7 +197,7 @@ export default function MyCircles() {
                   <select className="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-900 px-3 py-1.5 text-sm" value={contribMethods[c.id] || "EcoCash"} onChange={(e) => setContribMethods({ ...contribMethods, [c.id]: e.target.value })}>
                     <option value="EcoCash">EcoCash</option><option value="InnBucks">InnBucks</option><option value="Cash">Cash</option><option value="Bank Transfer">Bank Transfer</option>
                   </select>
-                  <input className="rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-1.5 text-sm" placeholder="Receipt / Ref Code" value={contribRefs[c.id] || ""} onChange={(e) => setContribRefs({ ...contribRefs, [c.id]: e.target.value })} />
+                  <input className="rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-1.5 text-sm" placeholder="Receipt / Ref Code (Required)" required value={contribRefs[c.id] || ""} onChange={(e) => setContribRefs({ ...contribRefs, [c.id]: e.target.value })} />
                   <button type="button" onClick={() => handleContribute(c.id, c.target_contribution)} className="rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium py-1.5 px-3">Submit Payment</button>
                 </div>
               </div>

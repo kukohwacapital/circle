@@ -74,8 +74,11 @@ def join_circle(request, member):
 def contribute_circle(request, member):
     prod = get_object_or_404(SavingsProduct, id=request.data.get("circle_id"))
     amount = Decimal(str(request.data.get("amount") or "0"))
+    ext_ref = (request.data.get("external_reference") or "").strip()
     if amount <= 0:
         return Response({"detail": "Amount must be greater than 0."}, status=status.HTTP_400_BAD_REQUEST)
+    if not ext_ref:
+        return Response({"detail": "Receipt / Reference code is required."}, status=status.HTTP_400_BAD_REQUEST)
     acc, _ = SavingsAccount.objects.get_or_create(member=member, product=prod)
     fee = (amount * prod.commission_rate / Decimal("100")).quantize(Decimal("0.01"))
     ref = f"TXN-{datetime.now().strftime('%Y%m%d%H%M%S')}-{uuid.uuid4().hex[:6].upper()}"
