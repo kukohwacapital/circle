@@ -258,6 +258,25 @@ export default function MyCircles() {
                   ))}
                 </div>
               </div>
+              {c.confirmed_contributions?.length > 0 && (
+                <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50 p-3.5 space-y-2">
+                  <p className="text-xs font-bold uppercase text-slate-500 dark:text-slate-400">Contribution History ({c.confirmed_contributions.length})</p>
+                  <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+                    {c.confirmed_contributions.map((cc: any) => (
+                      <div key={cc.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 px-3 py-2 text-xs">
+                        <div>
+                          <span className="font-semibold text-slate-900 dark:text-slate-100">{cc.member_name}</span> contributed <span className="font-bold text-emerald-500">US${Number(cc.amount).toFixed(2)}</span>
+                          <span className="text-slate-500 dark:text-slate-400 ml-1.5">({cc.payment_method}{cc.external_reference ? ` • Ref: ${cc.external_reference}` : ""})</span>
+                        </div>
+                        <div className="text-slate-500 dark:text-slate-400">
+                          {c.circle_type === "rotating" && <span className="font-medium text-blue-500 mr-2">Round {cc.round_number}</span>}
+                          {new Date(cc.created_at).toLocaleString()}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
               {c.payout_history?.length > 0 && (
                 <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-3.5 space-y-2">
                   <p className="text-xs font-bold uppercase text-emerald-400">Completed Round Payouts ({c.payout_history.length})</p>
