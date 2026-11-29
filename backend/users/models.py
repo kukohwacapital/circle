@@ -10,6 +10,7 @@ class User(AbstractUser):
     FINANCE = "FI"
     LOAN = "LO"
     ACCOUNTANT = "AC"
+    ADVISOR = "CA"
     MEMBER = "ME"
 
     ROLE_CHOICES = (
@@ -19,6 +20,7 @@ class User(AbstractUser):
         (FINANCE, 'Finance Officer'),
         (LOAN, 'Loan Officer'),
         (ACCOUNTANT, 'Accountant'),
+        (ADVISOR, 'Circle Advisor'),
         (MEMBER, 'Member'),
     )
 

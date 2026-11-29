@@ -7,10 +7,10 @@ export type AppModule =
   | "expenses"
   | "communications";
 
-type UserRole = "AD" | "MA" | "OP" | "FI" | "LO" | "AC";
+type UserRole = "AD" | "MA" | "OP" | "FI" | "LO" | "AC" | "CA";
 
 const moduleAccess: Record<AppModule, UserRole[]> = {
-  members: ["AD", "MA", "OP", "FI", "LO", "AC"],
+  members: ["AD", "MA", "OP", "FI", "LO", "AC", "CA"],
   accounts: ["AD", "MA", "OP", "FI", "LO", "AC"],
   transactions: ["AD", "MA", "OP", "FI", "LO", "AC"],
   loans: ["AD", "MA", "OP", "LO"],

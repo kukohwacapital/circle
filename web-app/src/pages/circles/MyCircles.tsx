@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import api from "@/lib/api";
 import { toast } from "react-toastify";
-import { CheckCircle2, Clock, Copy, PlusCircle, Send, Share2, ShieldCheck, Users, XCircle } from "lucide-react";
+import { CheckCircle2, Clock, Copy, DollarSign, PlusCircle, Search, Send, Share2, ShieldCheck, Trash2, UserMinus, Users, XCircle } from "lucide-react";
 
 export default function MyCircles() {
   const [data, setData] = useState<any>(null);
@@ -10,19 +10,18 @@ export default function MyCircles() {
   const [targetAmount, setTargetAmount] = useState("50");
   const [circleType, setCircleType] = useState("rotating");
   const [inviteCode, setInviteCode] = useState("");
+  const [lookupCode, setLookupCode] = useState("");
   const [contribAmounts, setContribAmounts] = useState<Record<number, string>>({});
   const [contribMethods, setContribMethods] = useState<Record<number, string>>({});
   const [contribRefs, setContribRefs] = useState<Record<number, string>>({});
+  const [feeRefs, setFeeRefs] = useState<Record<number, string>>({});
 
-  const loadCircles = async () => {
+  const loadCircles = async (q = "") => {
     try {
-      const res: any = await api.get("/circles/my/");
+      const res: any = await api.get(q ? `/circles/my/?q=${encodeURIComponent(q)}` : "/circles/my/");
       setData(res);
-    } catch (err: any) {
-      toast.error(err?.response?.data?.detail || "Could not load circles");
-    } finally {
-      setLoading(false);
-    }
+    } catch (err: any) { toast.error(err?.detail || "Could not load circles"); }
+    finally { setLoading(false); }
   };
   useEffect(() => { loadCircles(); }, []);
   const handleCreate = async (e: React.FormEvent) => {
@@ -31,54 +30,68 @@ export default function MyCircles() {
     try {
       const res: any = await api.post("/circles/create_circle/", { name: circleName, target_contribution: targetAmount, circle_type: circleType });
       toast.success(`Created "${res.name}"! Code: ${res.invite_code}`);
-      setCircleName("");
-      loadCircles();
-    } catch (err: any) { toast.error(err?.response?.data?.detail || "Failed to create circle"); }
+      setCircleName(""); loadCircles();
+    } catch (err: any) { toast.error(err?.detail || "Failed to create circle"); }
   };
-
   const handleJoin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!inviteCode.trim()) return;
     try {
       const res: any = await api.post("/circles/join/", { invite_code: inviteCode });
-      toast.success(`Joined "${res.name}"!`);
-      setInviteCode("");
-      loadCircles();
-    } catch (err: any) { toast.error(err?.response?.data?.detail || "Invalid invite code"); }
+      toast.success(`Joined "${res.name}"!`); setInviteCode(""); loadCircles();
+    } catch (err: any) { toast.error(err?.detail || "Invalid invite code"); }
   };
-
   const handleContribute = async (circleId: number, defaultAmt: string) => {
     try {
       await api.post("/circles/contribute/", { circle_id: circleId, amount: contribAmounts[circleId] || defaultAmt, payment_method: contribMethods[circleId] || "EcoCash", external_reference: contribRefs[circleId] || "" });
-      toast.success("Submitted for Treasurer confirmation!");
-      setContribRefs({ ...contribRefs, [circleId]: "" });
-      loadCircles();
-    } catch (err: any) { toast.error(err?.response?.data?.detail || "Failed to log contribution"); }
+      toast.success("Submitted for Treasurer confirmation!"); setContribRefs({ ...contribRefs, [circleId]: "" }); loadCircles(lookupCode);
+    } catch (err: any) { toast.error(err?.detail || "Failed to log contribution"); }
   };
-
   const handleReview = async (transaction_id: number, decision: "confirmed" | "rejected") => {
     try {
       await api.post("/circles/review/", { transaction_id, decision });
-      toast.success(decision === "confirmed" ? "Confirmed!" : "Rejected");
-      loadCircles();
-    } catch (err: any) { toast.error(err?.response?.data?.detail || "Action failed"); }
+      toast.success(decision === "confirmed" ? "Confirmed!" : "Rejected"); loadCircles(lookupCode);
+    } catch (err: any) { toast.error(err?.detail || "Action failed"); }
   };
-
   const handleDisburse = async (circle_id: number) => {
     try {
       const res: any = await api.post("/circles/disburse_round/", { circle_id });
-      toast.success(`Round marked disbursed! Advanced to Round ${res.current_round}.`);
-      loadCircles();
-    } catch (err: any) { toast.error(err?.response?.data?.detail || "Could not disburse round"); }
+      toast.success(`Round disbursed! Advanced to Round ${res.current_round}.`); loadCircles(lookupCode);
+    } catch (err: any) { toast.error(err?.detail || "Could not disburse round"); }
   };
-
+  const handlePayFee = async (circle_id: number) => {
+    try {
+      await api.post("/circles/pay_fee/", { circle_id, fee_reference: feeRefs[circle_id] || "" });
+      toast.success("Fee payment submitted to Kukohwa!"); loadCircles(lookupCode);
+    } catch (err: any) { toast.error(err?.detail || "Failed to submit fee"); }
+  };
+  const handleConfirmFee = async (circle_id: number) => {
+    try {
+      await api.post("/circles/confirm_fee/", { circle_id });
+      toast.success("Platform fee confirmed!"); loadCircles(lookupCode);
+    } catch (err: any) { toast.error(err?.detail || "Failed"); }
+  };
+  const handleDeleteCircle = async (circle_id: number, name: string) => {
+    if (!window.confirm(`Delete "${name}"?`)) return;
+    try {
+      await api.post("/circles/delete_circle/", { circle_id });
+      toast.success("Circle deleted."); loadCircles(lookupCode);
+    } catch (err: any) { toast.error(err?.detail || "Could not delete"); }
+  };
+  const handleRemoveMember = async (account_number: string, name: string) => {
+    if (!window.confirm(`Remove ${name} from this circle?`)) return;
+    try {
+      await api.post("/circles/remove_member/", { account_number });
+      toast.success("Member removed."); loadCircles(lookupCode);
+    } catch (err: any) { toast.error(err?.detail || "Could not remove member"); }
+  };
   if (loading) return <div className="p-8 text-center text-slate-400">Loading your Circles...</div>;
   return (
     <div className="space-y-6 py-4 max-w-6xl mx-auto">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">My Circles</h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">Circle by Kukohwa • Member ID: <span className="font-mono font-semibold text-blue-500">{data?.member_number}</span></p>
+          <p className="text-sm text-slate-500 dark:text-slate-400">Circle by Kukohwa • Member ID: <span className="font-mono font-semibold text-blue-500">{data?.member_number}</span> {data?.is_advisor && <span className="ml-2 rounded-full bg-purple-500/15 px-2 py-0.5 text-xs text-purple-400">Circle Advisor</span>}</p>
         </div>
         {data?.is_super_admin && (
           <div className="flex gap-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3">
@@ -87,6 +100,12 @@ export default function MyCircles() {
           </div>
         )}
       </div>
+      {data?.is_advisor && (
+        <form onSubmit={(e) => { e.preventDefault(); loadCircles(lookupCode); }} className="flex gap-2 rounded-xl border border-purple-500/30 bg-purple-500/10 p-3">
+          <input className="flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm uppercase" placeholder="Advisor Lookup: Enter client's Circle Invite Code (e.g. CIR-E9FB3)" value={lookupCode} onChange={(e) => setLookupCode(e.target.value)} />
+          <button type="submit" className="inline-flex items-center gap-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 px-4 py-2 text-sm font-medium text-white"><Search className="w-4 h-4" /> Inspect Circle</button>
+        </form>
+      )}
       <div className="grid md:grid-cols-2 gap-4">
         <form onSubmit={handleCreate} className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3">
           <h2 className="font-semibold flex items-center gap-2"><PlusCircle className="w-4 h-4 text-blue-500" /> Start a New Circle</h2>
@@ -119,6 +138,7 @@ export default function MyCircles() {
                     <h3 className="text-xl font-bold">{c.name}</h3>
                     <span className="rounded-full bg-slate-800 px-2.5 py-0.5 text-xs text-slate-300">{c.circle_type === "rotating" ? `Round ${c.current_round} of ${Math.max(c.total_rounds, 1)}` : "Shared Goal"}</span>
                     {c.is_treasurer && <span className="inline-flex items-center gap-1 rounded-full bg-blue-500/15 px-2.5 py-0.5 text-xs font-medium text-blue-400"><ShieldCheck className="w-3.5 h-3.5" /> Treasurer</span>}
+                    {c.is_treasurer && <button type="button" onClick={() => handleDeleteCircle(c.id, c.name)} className="inline-flex items-center gap-1 rounded-full bg-red-500/10 hover:bg-red-500/20 px-2.5 py-0.5 text-xs text-red-400"><Trash2 className="w-3 h-3" /> Delete</button>}
                   </div>
                   <div className="flex flex-wrap items-center gap-3 mt-1.5 text-xs text-slate-400">
                     <span>Code: <strong className="font-mono text-slate-200">{c.invite_code}</strong></span>
@@ -127,15 +147,33 @@ export default function MyCircles() {
                     <span>• Target: <strong>US${Number(c.target_contribution).toFixed(2)}</strong></span>
                   </div>
                 </div>
-                <div className="flex gap-5 text-right">
-                  <div><p className="text-xs text-slate-400">{c.circle_type === "rotating" ? `Round ${c.current_round} Pot` : "Confirmed Pool"}</p><p className="text-xl font-bold text-emerald-400">US${Number(c.circle_type === "rotating" ? c.round_pool : c.pool_total).toFixed(2)}</p></div>
-                  <div><p className="text-xs text-slate-400">Circle Fee ({c.commission_rate}%)</p><p className="text-sm font-semibold text-slate-300">US${Number(c.circle_commission).toFixed(2)}</p></div>
+                <div className="flex flex-wrap gap-4 text-right">
+                  <div><p className="text-xs text-slate-400">Gross Round Pot</p><p className="text-lg font-bold">US${Number(c.round_pool).toFixed(2)}</p></div>
+                  <div><p className="text-xs text-slate-400">Circle Fee ({c.commission_rate}%)</p><p className="text-lg font-bold text-amber-400">-US${Number(c.round_fee).toFixed(2)}</p></div>
+                  <div><p className="text-xs text-slate-400">Net Payout</p><p className="text-lg font-bold text-emerald-400">US${Number(c.net_round_payout).toFixed(2)}</p></div>
                 </div>
               </div>
+              {c.is_treasurer && Number(c.round_fee) > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm">
+                  <div>
+                    <span className="font-semibold text-amber-300 flex items-center gap-1.5"><DollarSign className="w-4 h-4" /> Kukohwa Round Fee: US${Number(c.round_fee).toFixed(2)} ({c.fee_status.toUpperCase()})</span>
+                    {c.fee_reference && <span className="text-xs text-slate-300">Ref: {c.fee_reference}</span>}
+                  </div>
+                  {c.fee_status === "unpaid" && (
+                    <div className="flex gap-2">
+                      <input className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs" placeholder="EcoCash/InnBucks Fee Ref" value={feeRefs[c.id] || ""} onChange={(e) => setFeeRefs({ ...feeRefs, [c.id]: e.target.value })} />
+                      <button type="button" onClick={() => handlePayFee(c.id)} className="rounded-lg bg-amber-600 hover:bg-amber-500 px-3 py-1.5 text-xs font-semibold text-white">Pay Circle Fee</button>
+                    </div>
+                  )}
+                  {c.fee_status === "pending" && data?.is_super_admin && (
+                    <button type="button" onClick={() => handleConfirmFee(c.id)} className="rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-white">Confirm Fee Paid ✓</button>
+                  )}
+                </div>
+              )}
               {c.circle_type === "rotating" && (
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-500/30 bg-blue-500/10 px-4 py-3">
                   <div className="text-sm">
-                    <span className="text-xs uppercase font-bold text-blue-400 block">Round {c.current_round} Payout Recipient</span>
+                    <span className="text-xs uppercase font-bold text-blue-400 block">Round {c.current_round} Payout Recipient (Net: US${Number(c.net_round_payout).toFixed(2)})</span>
                     <span className="font-semibold text-base">{c.current_recipient ? `#${c.current_recipient.position} ${c.current_recipient.name}` : "All rounds completed 🎉"}</span>
                   </div>
                   {c.is_treasurer && c.current_recipient && (
@@ -174,10 +212,13 @@ export default function MyCircles() {
                   {c.members.map((m: any) => (
                     <div key={m.account_number} className="flex items-center justify-between rounded-lg border border-slate-200 dark:border-slate-800 px-3 py-2 text-sm">
                       <div><p className="font-medium">{c.circle_type === "rotating" && <span className="font-mono text-xs text-blue-400 mr-1.5">#{m.payout_position}</span>}{m.name} {m.has_received_payout && <span className="text-xs text-emerald-400">(Paid Out ✓)</span>}</p><p className="text-xs text-slate-400">Round Paid: US${Number(m.confirmed_total).toFixed(2)}</p></div>
-                      {m.status === "confirmed" && <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-medium text-emerald-400"><CheckCircle2 className="w-3.5 h-3.5" /> Paid</span>}
-                      {m.status === "pending" && <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-medium text-amber-400"><Clock className="w-3.5 h-3.5" /> Pending</span>}
-                      {m.status === "partial" && <span className="inline-flex items-center gap-1 rounded-full bg-blue-500/15 px-2.5 py-0.5 text-xs font-medium text-blue-400">Partial</span>}
-                      {m.status === "unpaid" && <span className="inline-flex items-center gap-1 rounded-full bg-red-500/15 px-2.5 py-0.5 text-xs font-medium text-red-400"><XCircle className="w-3.5 h-3.5" /> Unpaid</span>}
+                      <div className="flex items-center gap-1.5">
+                        {m.status === "confirmed" && <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-medium text-emerald-400"><CheckCircle2 className="w-3.5 h-3.5" /> Paid</span>}
+                        {m.status === "pending" && <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-medium text-amber-400"><Clock className="w-3.5 h-3.5" /> Pending</span>}
+                        {m.status === "partial" && <span className="inline-flex items-center gap-1 rounded-full bg-blue-500/15 px-2.5 py-0.5 text-xs font-medium text-blue-400">Partial</span>}
+                        {m.status === "unpaid" && <span className="inline-flex items-center gap-1 rounded-full bg-red-500/15 px-2.5 py-0.5 text-xs font-medium text-red-400"><XCircle className="w-3.5 h-3.5" /> Unpaid</span>}
+                        {m.can_remove && <button type="button" title="Remove member" onClick={() => handleRemoveMember(m.account_number, m.name)} className="text-slate-500 hover:text-red-400 p-1"><UserMinus className="w-3.5 h-3.5" /></button>}
+                      </div>
                     </div>
                   ))}
                 </div>

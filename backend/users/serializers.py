@@ -13,7 +13,7 @@ class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ["id", "email", "role", "profile_image", "username"]
-        read_only_fields = ["role"]
+        read_only_fields = []
 
 # class UserProfileSerializer(serializers.ModelSerializer):
 #     role_display = serializers.SerializerMethodField()

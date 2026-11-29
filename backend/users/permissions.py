@@ -37,8 +37,7 @@ class HasUserManagementAccess(RolePermission):
 
 
 class HasMemberAccess(RolePermission):
-    # Loan officers' "customers" access maps to the members module.
-    allowed_roles = ALL_BUSINESS_ROLES
+    allowed_roles = ALL_BUSINESS_ROLES | {User.ADVISOR}
 
 
 class HasAccountAccess(RolePermission):
