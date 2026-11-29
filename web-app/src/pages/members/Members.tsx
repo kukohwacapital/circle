@@ -99,7 +99,7 @@ const columns: ColumnDef<MemberProps>[] = [
             <LucideIcon name="SquarePen" size={17} />
           </Link>
           <button type="button" onClick={handleTogglePause} title={row.original.status === "Paused" ? "Unpause account" : "Pause account"} className="text-amber-500 hover:text-amber-400">
-            <LucideIcon name={row.original.status === "Paused" ? "PlayCircle" : "PauseCircle"} size={17} />
+            <LucideIcon name={row.original.status === "Paused" ? "CirclePlay" : "CirclePause"} size={17} />
           </button>
           <button type="button" onClick={handleDelete} title="Force delete member" className="text-red-500 hover:text-red-400">
             <LucideIcon name="Trash2" size={17} />
