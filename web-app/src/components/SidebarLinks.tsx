@@ -16,11 +16,18 @@ const sidebarItems: Array<{
   icon: string;
   to: string;
   module?: AppModule;
+  memberOnly?: boolean;
 }> = [
   {
     label: "My Circles",
     icon: "Users",
     to: "/",
+  },
+  {
+    label: "Circle History",
+    icon: "History",
+    to: "/circle-history",
+    memberOnly: true,
   },
   {
     label: "Admin Overview",
@@ -92,7 +99,7 @@ const SidebarLinks: FC<SidebarLinksProps> = ({ onClick }) => {
   const { logout } = Auth();
   const { mutate: endServerSession } = useLogout();
   const visibleItems = sidebarItems.filter(
-    (item) => !item.module || hasModuleAccess(profile?.role, item.module),
+    (item) => (!item.memberOnly || profile?.role === "ME") && (!item.module || hasModuleAccess(profile?.role, item.module)),
   );
   const handleLogout = () => {
     // End the server session when possible; local logout must happen immediately

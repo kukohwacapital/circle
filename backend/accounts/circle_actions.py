@@ -260,3 +260,25 @@ def leave_completed(request):
         member = Member.objects.filter(email=request.user.email).first()
     SavingsAccount.objects.filter(member=member, product=prod).update(membership_status="archived")
     return Response({"status": "archived"})
+
+def get_circle_history(request, member):
+    user = request.user
+    acc_ids = set(SavingsAccount.objects.filter(member=member).values_list("product_id", flat=True))
+    own_ids = set(SavingsProduct.objects.filter(created_by=user).values_list("id", flat=True))
+    items = []
+    for prod in SavingsProduct.objects.filter(id__in=(acc_ids | own_ids)).order_by("-created_at"):
+        all_accs = list(SavingsAccount.objects.filter(product=prod).select_related("member").order_by("payout_position", "opened_at"))
+        my_acc = next((x for x in all_accs if x.member_id == member.id), None)
+        is_tr = bool(prod.created_by_id == user.id)
+        txns = list(SavingsTransaction.objects.filter(account__product=prod, transaction_type="deposit", status="confirmed").select_related("account__member").order_by("-created_at"))
+        pays = list(RoundPayout.objects.filter(product=prod).select_related("recipient").order_by("-disbursed_at"))
+        v_txns = txns if is_tr else [t for t in txns if my_acc and t.account_id == my_acc.id]
+        v_pays = pays if is_tr else [rp for rp in pays if rp.recipient_id == member.id]
+        st = "Removed" if (my_acc and my_acc.membership_status == "removed" and not is_tr) else ("Completed" if not prod.is_active else "Open")
+        items.append({
+            "id": prod.id, "name": prod.name, "circle_type": prod.circle_type, "invite_code": prod.invite_code, "created_at": prod.created_at, "status": st, "is_treasurer": is_tr,
+            "members": [{"name": f"{x.member.first_name} {x.member.last_name}".strip(), "membership_number": x.member.membership_number} for x in all_accs if x.membership_status in ("active", "archived")] if is_tr else [],
+            "contributions": [{"id": t.id, "member_name": f"{t.account.member.first_name} {t.account.member.last_name}".strip(), "amount": str(t.amount), "payment_method": t.payment_method, "external_reference": t.external_reference, "created_at": t.created_at} for t in v_txns],
+            "payouts": [{"id": rp.id, "round_number": rp.round_number, "recipient_name": f"{rp.recipient.first_name} {rp.recipient.last_name}".strip(), "net_amount": str(rp.net_amount), "disbursed_at": rp.disbursed_at} for rp in v_pays],
+        })
+    return Response({"history": items})

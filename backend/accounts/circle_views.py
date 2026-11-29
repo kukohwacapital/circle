@@ -87,3 +87,7 @@ class CircleViewSet(viewsets.ViewSet):
     @action(detail=False, methods=["post"])
     def leave_completed(self, request):
         return act.leave_completed(request)
+
+    @action(detail=False, methods=["get"])
+    def history(self, request):
+        return act.get_circle_history(request, _get_or_create_member(request.user))
