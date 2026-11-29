@@ -1,3 +1,5 @@
+import api from "@/lib/api";
+import { toast } from "react-toastify";
 // import Button from "@/components/Button";
 import { ColumnDef } from "@tanstack/react-table";
 import { Link } from "react-router-dom";
@@ -53,6 +55,10 @@ const columns: ColumnDef<MemberProps>[] = [
     header: "National ID",
   },
   {
+    accessorKey: "residential_address",
+    header: "Residential Address",
+  },
+  {
     accessorKey: "status",
     header: "Status",
     cell: ({ row }) => {
@@ -68,10 +74,25 @@ const columns: ColumnDef<MemberProps>[] = [
   {
     header: "Actions",
     cell: ({ row }) => {
+      const handleDelete = async () => {
+        if (!window.confirm(`Delete member ${row.original.first_name} (${row.original.membership_number}) and their login account?`)) return;
+        try {
+          await api.delete(`/members/${row.original.membership_number}/`);
+          toast.success("Member deleted.");
+          window.location.reload();
+        } catch (err: any) {
+          toast.error(err?.detail || "Could not delete member (may have active accounts/payouts).");
+        }
+      };
       return (
-        <Link to={`/members/edit/${row.original.membership_number}`}>
-          <LucideIcon name="SquarePen" size={17} />
-        </Link>
+        <div className="flex items-center gap-3">
+          <Link to={`/members/edit/${row.original.membership_number}`} title="Edit member">
+            <LucideIcon name="SquarePen" size={17} />
+          </Link>
+          <button type="button" onClick={handleDelete} title="Delete member" className="text-red-500 hover:text-red-400">
+            <LucideIcon name="Trash2" size={17} />
+          </button>
+        </div>
       );
     },
   },

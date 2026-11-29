@@ -46,3 +46,19 @@ class MemberViewSet(
         serializer.is_valid(raise_exception=True)
         serializer.save(member=member)
         return Response(serializer.data, status=201)
+
+from django.contrib.auth import get_user_model
+from rest_framework.response import Response
+from rest_framework import status
+
+_orig_destroy = MemberViewSet.destroy if hasattr(MemberViewSet, "destroy") else None
+def _custom_member_destroy(self, request, *args, **kwargs):
+    if not (request.user.is_superuser or getattr(request.user, "role", "") in ("AD", "MA")):
+        return Response({"detail": "Only Admin can delete members."}, status=status.HTTP_403_FORBIDDEN)
+    member = self.get_object()
+    User = get_user_model()
+    User.objects.filter(member=member).delete()
+    User.objects.filter(email=member.email, is_superuser=False).delete()
+    member.delete()
+    return Response(status=status.HTTP_204_NO_CONTENT)
+MemberViewSet.destroy = _custom_member_destroy
