@@ -84,12 +84,24 @@ const columns: ColumnDef<MemberProps>[] = [
           toast.error(err?.detail || "Could not delete member (may have active accounts/payouts).");
         }
       };
+      const handleTogglePause = async () => {
+        const isPaused = row.original.status === "Paused";
+        if (!window.confirm(isPaused ? `Unpause ${row.original.first_name}?` : `Pause ${row.original.first_name}'s account? They will not be able to log in until unpaused.`)) return;
+        try {
+          await api.post(`/members/${row.original.membership_number}/toggle_pause/`);
+          toast.success(isPaused ? "Account reactivated!" : "Account paused.");
+          window.location.reload();
+        } catch (err: any) { toast.error(err?.detail || "Action failed"); }
+      };
       return (
         <div className="flex items-center gap-3">
           <Link to={`/members/edit/${row.original.membership_number}`} title="Edit member">
             <LucideIcon name="SquarePen" size={17} />
           </Link>
-          <button type="button" onClick={handleDelete} title="Delete member" className="text-red-500 hover:text-red-400">
+          <button type="button" onClick={handleTogglePause} title={row.original.status === "Paused" ? "Unpause account" : "Pause account"} className="text-amber-500 hover:text-amber-400">
+            <LucideIcon name={row.original.status === "Paused" ? "PlayCircle" : "PauseCircle"} size={17} />
+          </button>
+          <button type="button" onClick={handleDelete} title="Force delete member" className="text-red-500 hover:text-red-400">
             <LucideIcon name="Trash2" size={17} />
           </button>
         </div>

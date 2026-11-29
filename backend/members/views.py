@@ -100,3 +100,15 @@ def force_delete_member(request, membership_number):
     User.objects.filter(email=member.email, is_superuser=False).delete()
     member.delete()
     return Response(status=status.HTTP_204_NO_CONTENT)
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def toggle_pause_member(request, membership_number):
+    if not (request.user.is_superuser or getattr(request.user, "role", "") in ("AD", "MA", "CA")):
+        return Response({"detail": "Not authorized."}, status=status.HTTP_403_FORBIDDEN)
+    member = Member.objects.filter(membership_number=membership_number).first()
+    if not member:
+        return Response({"detail": "Member not found."}, status=status.HTTP_404_NOT_FOUND)
+    member.status = "Active" if member.status == "Paused" else "Paused"
+    member.save(update_fields=["status"])
+    return Response({"status": member.status})
