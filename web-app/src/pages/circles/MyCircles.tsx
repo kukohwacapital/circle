@@ -225,6 +225,17 @@ export default function MyCircles() {
                   <div><p className="text-xs text-slate-400">Net Payout</p><p className="text-lg font-bold text-emerald-400">US${Number(c.net_round_payout).toFixed(2)}</p></div>
                 </div>
               </div>
+              {c.is_completed && (
+                <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-bold text-emerald-500">Circle Completed & Closed ✓</p>
+                    <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">The Treasurer has officially ended this circle. No further contributions are accepted; all records remain archived below.</p>
+                  </div>
+                  {!c.is_treasurer && (
+                    <button type="button" onClick={async () => { if (!window.confirm(`Remove "${c.name}" from your My Circles list?`)) return; await api.post("/circles/leave_completed/", { circle_id: c.id }); toast.success("Completed circle removed from your list."); loadCircles(lookupCode); }} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"><Trash2 className="w-3.5 h-3.5 text-red-400" /> Delete from My Circles</button>
+                  )}
+                </div>
+              )}
               {c.is_treasurer && Number(c.round_fee) > 0 && (
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm">
                   <div>
