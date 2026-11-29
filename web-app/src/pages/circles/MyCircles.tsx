@@ -251,7 +251,7 @@ export default function MyCircles() {
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="text-sm">
                       <span className="text-xs uppercase font-bold text-blue-400 block">Round {c.current_round} Scheduled Recipient • Net Payout: US${Number(c.net_round_payout).toFixed(2)} (after {c.commission_rate}% fee)</span>
-                      <span className="font-semibold text-base">{c.current_recipient ? `#${c.current_recipient.position} ${c.current_recipient.name}` : "Continuous rotation • Round <span className="font-bold">{c.current_round}</span>"}</span>
+                      <span className="font-semibold text-base">{c.current_recipient ? `#${c.current_recipient.position} ${c.current_recipient.name}` : `Continuous rotation • Round ${c.current_round}`}</span>
                     </div>
                   </div>
                   {c.is_treasurer && c.members?.length > 0 && (
