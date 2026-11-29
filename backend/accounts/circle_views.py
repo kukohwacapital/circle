@@ -19,7 +19,7 @@ def ensure_member_profile(user):
         return existing
     member = Member.objects.create(
         first_name=user.first_name or user.username.split("@"),
-        middle_name="-", last_name=user.last_name or "Member",
+        middle_name="-", last_name=user.last_name or "",
         national_id=f"ID-{uuid.uuid4().hex[:10].upper()}",
         phone_number="0000000000", email=user.email,
         date_of_birth=dt.date(1995, 1, 1), kra_pin="N/A",

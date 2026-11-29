@@ -74,7 +74,7 @@ class RegisterSerializer(serializers.ModelSerializer):
         import datetime, uuid
         validated_data.pop("confirm_password", None)
         first_name = validated_data.pop("first_name", "") or validated_data.get("username", "") or validated_data.get("email", "").split("@")[0][0]
-        last_name = validated_data.pop("last_name", "") or "Member"
+        last_name = validated_data.pop("last_name", "")
         phone_number = validated_data.pop("phone_number", "") or "0000000000"
         password = validated_data.pop("password")
         if not validated_data.get("username"):
