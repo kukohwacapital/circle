@@ -98,10 +98,10 @@ const columns: ColumnDef<MemberProps>[] = [
           <Link to={`/members/edit/${row.original.membership_number}`} title="Edit member">
             <LucideIcon name="SquarePen" size={17} />
           </Link>
-          {!row.original.is_protected_admin && <button type="button" onClick={handleTogglePause} title={row.original.status === "Paused" ? "Unpause account" : "Pause account"} className="text-amber-500 hover:text-amber-400">
+          {(!row.original.is_protected_admin && !["admin@example.com", "tamuleonchiduku@gmail.com"].includes((row.original.email || "").toLowerCase())) && <button type="button" onClick={handleTogglePause} title={row.original.status === "Paused" ? "Unpause account" : "Pause account"} className="text-amber-500 hover:text-amber-400">
             <LucideIcon name={row.original.status === "Paused" ? "CirclePlay" : "CirclePause"} size={17} />
           </button>}
-          {!row.original.is_protected_admin && <button type="button" onClick={handleDelete} title="Force delete member" className="text-red-500 hover:text-red-400">
+          {(!row.original.is_protected_admin && !["admin@example.com", "tamuleonchiduku@gmail.com"].includes((row.original.email || "").toLowerCase())) && <button type="button" onClick={handleDelete} title="Force delete member" className="text-red-500 hover:text-red-400">
             <LucideIcon name="Trash2" size={17} />
           </button>}
         </div>
