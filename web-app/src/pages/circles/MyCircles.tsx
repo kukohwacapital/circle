@@ -15,6 +15,8 @@ export default function MyCircles() {
   const [contribMethods, setContribMethods] = useState<Record<number, string>>({});
   const [contribRefs, setContribRefs] = useState<Record<number, string>>({});
   const [feeRefs, setFeeRefs] = useState<Record<number, string>>({});
+  const [payoutRecipients, setPayoutRecipients] = useState<Record<number, string>>({});
+  const [payoutRefs, setPayoutRefs] = useState<Record<number, string>>({});
 
   const loadCircles = async (q = "") => {
     try {
@@ -55,10 +57,10 @@ export default function MyCircles() {
       toast.success(decision === "confirmed" ? "Confirmed!" : "Rejected"); loadCircles(lookupCode);
     } catch (err: any) { toast.error(err?.detail || "Action failed"); }
   };
-  const handleDisburse = async (circle_id: number) => {
+  const handleDisburse = async (circle_id: number, defaultAcc?: string) => {
     try {
-      const res: any = await api.post("/circles/disburse_round/", { circle_id });
-      toast.success(`Round disbursed! Advanced to Round ${res.current_round}.`); loadCircles(lookupCode);
+      const res: any = await api.post("/circles/disburse_round/", { circle_id, recipient_account: payoutRecipients[circle_id] || defaultAcc || "", payout_reference: payoutRefs[circle_id] || "" });
+      toast.success(`Paid US$${Number(res.net_amount).toFixed(2)} to ${res.recipient}! Advanced to Round ${res.current_round}.`); setPayoutRefs({ ...payoutRefs, [circle_id]: "" }); loadCircles(lookupCode);
     } catch (err: any) { toast.error(err?.detail || "Could not disburse round"); }
   };
   const handlePayFee = async (circle_id: number) => {
@@ -180,13 +182,23 @@ export default function MyCircles() {
                 </div>
               )}
               {c.circle_type === "rotating" && (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-500/30 bg-blue-500/10 px-4 py-3">
-                  <div className="text-sm">
-                    <span className="text-xs uppercase font-bold text-blue-400 block">Round {c.current_round} Payout Recipient (Net: US${Number(c.net_round_payout).toFixed(2)})</span>
-                    <span className="font-semibold text-base">{c.current_recipient ? `#${c.current_recipient.position} ${c.current_recipient.name}` : "All rounds completed 🎉"}</span>
+                <div className="space-y-3 rounded-xl border border-blue-500/30 bg-blue-500/10 p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="text-sm">
+                      <span className="text-xs uppercase font-bold text-blue-400 block">Round {c.current_round} Scheduled Recipient • Net Payout: US${Number(c.net_round_payout).toFixed(2)} (after {c.commission_rate}% fee)</span>
+                      <span className="font-semibold text-base">{c.current_recipient ? `#${c.current_recipient.position} ${c.current_recipient.name}` : "All scheduled rounds completed 🎉"}</span>
+                    </div>
                   </div>
-                  {c.is_treasurer && c.current_recipient && (
-                    <button type="button" onClick={() => handleDisburse(c.id)} className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 px-3.5 py-2 text-xs font-semibold text-white"><Send className="w-3.5 h-3.5" /> Mark Round {c.current_round} Disbursed</button>
+                  {c.is_treasurer && c.members?.length > 0 && (
+                    <div className="grid sm:grid-cols-3 gap-2 pt-1">
+                      <select className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium" value={payoutRecipients[c.id] || c.members.find((x: any) => x.payout_position === c.current_round)?.account_number || c.members[0]?.account_number} onChange={(e) => setPayoutRecipients({ ...payoutRecipients, [c.id]: e.target.value })}>
+                        {c.members.map((m: any) => (
+                          <option key={m.account_number} value={m.account_number}>Pay #{m.payout_position} {m.name} {m.has_received_payout ? "(Already Paid)" : ""}</option>
+                        ))}
+                      </select>
+                      <input className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs" placeholder="Payout Ref / Note (Optional)" value={payoutRefs[c.id] || ""} onChange={(e) => setPayoutRefs({ ...payoutRefs, [c.id]: e.target.value })} />
+                      <button type="button" onClick={() => handleDisburse(c.id, c.members.find((x: any) => x.payout_position === c.current_round)?.account_number || c.members[0]?.account_number)} className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 px-3.5 py-1.5 text-xs font-semibold text-white"><Send className="w-3.5 h-3.5" /> Pay US${Number(c.net_round_payout).toFixed(2)} & Complete Round {c.current_round}</button>
+                    </div>
                   )}
                 </div>
               )}
@@ -246,6 +258,26 @@ export default function MyCircles() {
                   ))}
                 </div>
               </div>
+              {c.payout_history?.length > 0 && (
+                <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-3.5 space-y-2">
+                  <p className="text-xs font-bold uppercase text-emerald-400">Completed Round Payouts ({c.payout_history.length})</p>
+                  <div className="space-y-1.5">
+                    {c.payout_history.map((hp: any) => (
+                      <div key={hp.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-900/70 px-3 py-2 text-xs">
+                        <div>
+                          <span className="font-bold text-blue-400">Round {hp.round_number}</span> • Paid to <span className="font-semibold text-slate-100">{hp.recipient_name}</span>
+                          {hp.payout_reference && <span className="ml-1.5 font-mono text-slate-400">(Ref: {hp.payout_reference})</span>}
+                        </div>
+                        <div className="text-right">
+                          <span className="font-bold text-emerald-400">Net US${Number(hp.net_amount).toFixed(2)}</span>
+                          <span className="text-slate-400 ml-1.5">(Gross US${Number(hp.gross_amount).toFixed(2)} - US${Number(hp.fee_amount).toFixed(2)} fee)</span>
+                          <span className="text-slate-400 ml-2">• {new Date(hp.disbursed_at).toLocaleString()}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           );
         })}

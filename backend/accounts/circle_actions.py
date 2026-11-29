@@ -5,7 +5,7 @@ from django.db import transaction
 from django.shortcuts import get_object_or_404
 from rest_framework import status
 from rest_framework.response import Response
-from .models import SavingsAccount, SavingsProduct, SavingsTransaction
+from .models import SavingsAccount, SavingsProduct, SavingsTransaction, RoundPayout
 
 def get_my_circles(request, member):
     user = request.user
@@ -51,7 +51,7 @@ def get_my_circles(request, member):
         total_comm += circle_comm
         total_vol += pool_total
         pending_list = [{"id": t.id, "member_name": f"{t.account.member.first_name} {t.account.member.last_name}".strip(), "amount": str(t.amount), "payment_method": t.payment_method, "external_reference": t.external_reference} for t in txns if t.status == "pending"]
-        circles_data.append({"id": prod.id, "name": prod.name, "circle_type": prod.circle_type, "current_round": prod.current_round, "total_rounds": len(accounts), "current_recipient": current_recipient, "invite_code": prod.invite_code or f"CIR-{prod.id:04d}", "target_contribution": str(prod.target_contribution), "commission_rate": str(prod.commission_rate), "pool_total": str(pool_total), "round_pool": str(round_pool), "round_fee": str(round_fee), "net_round_payout": str(net_round_payout), "circle_commission": str(circle_comm), "fee_status": prod.fee_status, "fee_reference": prod.fee_reference, "is_treasurer": is_treasurer, "members": members_status, "pending_contributions": pending_list, "pending_members": pending_members})
+        circles_data.append({"id": prod.id, "name": prod.name, "circle_type": prod.circle_type, "current_round": prod.current_round, "total_rounds": len(accounts), "current_recipient": current_recipient, "invite_code": prod.invite_code or f"CIR-{prod.id:04d}", "target_contribution": str(prod.target_contribution), "commission_rate": str(prod.commission_rate), "pool_total": str(pool_total), "round_pool": str(round_pool), "round_fee": str(round_fee), "net_round_payout": str(net_round_payout), "circle_commission": str(circle_comm), "fee_status": prod.fee_status, "fee_reference": prod.fee_reference, "is_treasurer": is_treasurer, "members": members_status, "pending_contributions": pending_list, "pending_members": pending_members, "payout_history": [{"id": rp.id, "round_number": rp.round_number, "recipient_name": f"{rp.recipient.first_name} {rp.recipient.last_name}".strip(), "gross_amount": str(rp.gross_amount), "fee_amount": str(rp.fee_amount), "net_amount": str(rp.net_amount), "payout_reference": rp.payout_reference, "disbursed_at": rp.disbursed_at} for rp in RoundPayout.objects.filter(product=prod).select_related("recipient")]})
     return Response({"is_super_admin": is_super, "is_advisor": is_advisor, "member_number": member.membership_number, "total_platform_volume": str(total_vol) if is_super else None, "total_platform_commission": str(total_comm) if is_super else None, "circles": circles_data})
 def create_circle(request, member):
     name = (request.data.get("name") or "").strip()
@@ -105,17 +105,30 @@ def disburse_round(request):
     prod = get_object_or_404(SavingsProduct, id=request.data.get("circle_id"))
     if prod.created_by_id != user.id and not (user.is_superuser or user.role in ("AD", "MA")):
         return Response({"detail": "Only Circle Treasurer can disburse."}, status=status.HTTP_403_FORBIDDEN)
-    accounts = list(SavingsAccount.objects.filter(product=prod).order_by("payout_position", "opened_at"))
+    accounts = list(SavingsAccount.objects.filter(product=prod, membership_status="active").select_related("member").order_by("payout_position", "opened_at"))
+    target_acc_no = request.data.get("recipient_account")
+    chosen_acc = next((x for x in accounts if x.account_number == target_acc_no), None)
+    if not chosen_acc:
+        chosen_acc = next((x for x in accounts if x.payout_position == prod.current_round), accounts[0] if accounts else None)
+    if not chosen_acc:
+        return Response({"detail": "No active member found to disburse to."}, status=status.HTTP_400_BAD_REQUEST)
+    r_txns = SavingsTransaction.objects.filter(account__product=prod, transaction_type="deposit", status="confirmed", round_number=prod.current_round)
+    gross = sum((t.amount for t in r_txns), Decimal("0.00"))
+    fee = (gross * prod.commission_rate / Decimal("100")).quantize(Decimal("0.01"))
+    net = (gross - fee).quantize(Decimal("0.01"))
+    payout_ref = (request.data.get("payout_reference") or "").strip()
     with transaction.atomic():
-        for idx, acc in enumerate(accounts, start=1):
-            if idx == prod.current_round:
-                acc.has_received_payout = True
-                acc.save(update_fields=["has_received_payout"])
+        chosen_acc.has_received_payout = True
+        chosen_acc.save(update_fields=["has_received_payout"])
+        RoundPayout.objects.create(
+            product=prod, round_number=prod.current_round, recipient=chosen_acc.member,
+            gross_amount=gross, fee_amount=fee, net_amount=net, payout_reference=payout_ref, disbursed_by=user
+        )
         prod.current_round += 1
         prod.fee_status = "unpaid"
         prod.fee_reference = ""
         prod.save(update_fields=["current_round", "fee_status", "fee_reference"])
-    return Response({"current_round": prod.current_round})
+    return Response({"current_round": prod.current_round, "recipient": f"{chosen_acc.member.first_name} {chosen_acc.member.last_name}".strip(), "net_amount": str(net)})
 
 def pay_fee(request):
     user = request.user

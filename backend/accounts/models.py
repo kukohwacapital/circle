@@ -137,3 +137,18 @@ class SavingsTransaction(models.Model):
 
     def __str__(self):
         return f"{self.transaction_type} - {self.amount}"
+
+
+class RoundPayout(models.Model):
+    product = models.ForeignKey(SavingsProduct, on_delete=models.CASCADE, related_name="round_payouts")
+    round_number = models.PositiveIntegerField()
+    recipient = models.ForeignKey("members.Member", on_delete=models.PROTECT)
+    gross_amount = models.DecimalField(max_digits=12, decimal_places=2)
+    fee_amount = models.DecimalField(max_digits=12, decimal_places=2)
+    net_amount = models.DecimalField(max_digits=12, decimal_places=2)
+    payout_reference = models.CharField(max_length=100, blank=True, default="")
+    disbursed_by = models.ForeignKey("users.User", on_delete=models.SET_NULL, null=True, blank=True)
+    disbursed_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-round_number", "-disbursed_at"]
