@@ -79,3 +79,7 @@ class CircleViewSet(viewsets.ViewSet):
     @action(detail=False, methods=["post"])
     def dismiss_removed(self, request):
         return act.dismiss_removed(request)
+
+    @action(detail=False, methods=["post"])
+    def end_circle(self, request):
+        return act.end_circle(request)

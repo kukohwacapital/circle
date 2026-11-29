@@ -13,11 +13,11 @@ def get_my_circles(request, member):
     is_advisor = bool(user.role == "CA")
     q = (request.query_params.get("q") or "").strip()
     if (is_super or is_advisor) and (q or request.query_params.get("all") == "1"):
-        products = SavingsProduct.objects.filter(is_active=True, invite_code__iexact=q) if q else SavingsProduct.objects.filter(is_active=True).order_by("-created_at")
+        products = SavingsProduct.objects.filter(is_active=True, invite_code__iexact=q) if q else SavingsProduct.objects.filter().order_by("-created_at")
     elif is_advisor:
-        products = SavingsProduct.objects.filter(is_active=True, invite_code__iexact=q) if q else SavingsProduct.objects.filter(id__in=SavingsAccount.objects.filter(member=member).values_list("product_id", flat=True), is_active=True)
+        products = SavingsProduct.objects.filter(is_active=True, invite_code__iexact=q) if q else SavingsProduct.objects.filter(id__in=SavingsAccount.objects.filter(member=member).values_list("product_id", flat=True), )
     else:
-        products = SavingsProduct.objects.filter(id__in=SavingsAccount.objects.filter(member=member).values_list("product_id", flat=True), is_active=True).order_by("-created_at")
+        products = SavingsProduct.objects.filter(id__in=SavingsAccount.objects.filter(member=member).values_list("product_id", flat=True), ).order_by("-created_at")
     circles_data, total_comm, total_vol = [], Decimal("0.00"), Decimal("0.00")
     for prod in products:
         all_accs = list(SavingsAccount.objects.filter(product=prod).select_related("member").order_by("payout_position", "opened_at"))
@@ -59,7 +59,7 @@ def get_my_circles(request, member):
         total_comm += circle_comm
         total_vol += pool_total
         pending_list = [{"id": t.id, "member_name": f"{t.account.member.first_name} {t.account.member.last_name}".strip(), "amount": str(t.amount), "payment_method": t.payment_method, "external_reference": t.external_reference} for t in txns if t.status == "pending"]
-        circles_data.append({"id": prod.id, "name": prod.name, "circle_type": prod.circle_type, "current_round": prod.current_round, "total_rounds": len(accounts), "current_recipient": current_recipient, "invite_code": prod.invite_code or f"CIR-{prod.id:04d}", "target_contribution": str(prod.target_contribution), "commission_rate": str(prod.commission_rate), "pool_total": str(pool_total), "round_pool": str(round_pool), "round_fee": str(round_fee), "net_round_payout": str(net_round_payout), "circle_commission": str(circle_comm), "fee_status": prod.fee_status, "fee_reference": prod.fee_reference, "is_treasurer": is_treasurer, "members": members_status, "pending_contributions": pending_list, "confirmed_contributions": [{"id": t.id, "member_name": f"{t.account.member.first_name} {t.account.member.last_name}".strip(), "amount": str(t.amount), "round_number": t.round_number, "payment_method": t.payment_method, "external_reference": t.external_reference, "created_at": t.created_at} for t in txns if t.transaction_type == "deposit" and t.status == "confirmed"], "pending_members": pending_members, "payout_history": [{"id": rp.id, "round_number": rp.round_number, "recipient_name": f"{rp.recipient.first_name} {rp.recipient.last_name}".strip(), "gross_amount": str(rp.gross_amount), "fee_amount": str(rp.fee_amount), "net_amount": str(rp.net_amount), "payout_reference": rp.payout_reference, "disbursed_at": rp.disbursed_at} for rp in RoundPayout.objects.filter(product=prod).select_related("recipient")]})
+        circles_data.append({"id": prod.id, "name": prod.name, "circle_type": prod.circle_type, "current_round": prod.current_round, "total_rounds": len(accounts), "current_recipient": current_recipient, "invite_code": prod.invite_code or f"CIR-{prod.id:04d}", "target_contribution": str(prod.target_contribution), "commission_rate": str(prod.commission_rate), "pool_total": str(pool_total), "round_pool": str(round_pool), "round_fee": str(round_fee), "net_round_payout": str(net_round_payout), "circle_commission": str(circle_comm), "fee_status": prod.fee_status, "fee_reference": prod.fee_reference, "is_treasurer": is_treasurer, "is_completed": not prod.is_active, "members": members_status, "pending_contributions": pending_list, "confirmed_contributions": [{"id": t.id, "member_name": f"{t.account.member.first_name} {t.account.member.last_name}".strip(), "amount": str(t.amount), "round_number": t.round_number, "payment_method": t.payment_method, "external_reference": t.external_reference, "created_at": t.created_at} for t in txns if t.transaction_type == "deposit" and t.status == "confirmed"], "pending_members": pending_members, "payout_history": [{"id": rp.id, "round_number": rp.round_number, "recipient_name": f"{rp.recipient.first_name} {rp.recipient.last_name}".strip(), "gross_amount": str(rp.gross_amount), "fee_amount": str(rp.fee_amount), "net_amount": str(rp.net_amount), "payout_reference": rp.payout_reference, "disbursed_at": rp.disbursed_at} for rp in RoundPayout.objects.filter(product=prod).select_related("recipient")]})
     return Response({"is_super_admin": is_super, "is_advisor": is_advisor, "member_number": member.membership_number, "total_platform_volume": str(total_vol) if is_super else None, "total_platform_commission": str(total_comm) if is_super else None, "circles": circles_data})
 def create_circle(request, member):
     name = (request.data.get("name") or "").strip()
@@ -68,12 +68,12 @@ def create_circle(request, member):
     if not name:
         return Response({"detail": "Circle name is required."}, status=status.HTTP_400_BAD_REQUEST)
     code = f"CIR-{uuid.uuid4().hex[:5].upper()}"
-    prod = SavingsProduct.objects.create(name=name, code=code, invite_code=code, created_by=request.user, target_contribution=target, circle_type=circle_type, current_round=1, is_active=True)
+    prod = SavingsProduct.objects.create(name=name, code=code, invite_code=code, created_by=request.user, target_contribution=target, circle_type=circle_type, current_round=1, )
     SavingsAccount.objects.get_or_create(member=member, product=prod, defaults={"payout_position": 1})
     return Response({"id": prod.id, "name": prod.name, "invite_code": prod.invite_code}, status=status.HTTP_201_CREATED)
 
 def join_circle(request, member):
-    prod = SavingsProduct.objects.filter(invite_code__iexact=(request.data.get("invite_code") or "").strip(), is_active=True).first()
+    prod = SavingsProduct.objects.filter(invite_code__iexact=(request.data.get("invite_code") or "").strip(), ).first()
     if not prod:
         return Response({"detail": "Invalid Circle invite code."}, status=status.HTTP_404_NOT_FOUND)
     acc, created = SavingsAccount.objects.get_or_create(member=member, product=prod, defaults={"payout_position": 999, "membership_status": "pending"})
@@ -238,3 +238,12 @@ def dismiss_removed(request):
     SavingsTransaction.objects.filter(account__in=accs).delete()
     accs.delete()
     return Response({"status": "dismissed"})
+
+def end_circle(request):
+    user = request.user
+    prod = get_object_or_404(SavingsProduct, id=request.data.get("circle_id"))
+    if prod.created_by_id != user.id and not (user.is_superuser or user.role in ("AD", "MA")):
+        return Response({"detail": "Only the Circle Treasurer can end this circle."}, status=status.HTTP_403_FORBIDDEN)
+    prod.is_active = False
+    prod.save(update_fields=["is_active"])
+    return Response({"status": "completed"})

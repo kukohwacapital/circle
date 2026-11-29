@@ -18,7 +18,7 @@ const currency = (amount: number) => Number(amount || 0).toLocaleString(undefine
 const titleCase = (value: string) => (value ? `${value.charAt(0).toUpperCase()}${value.slice(1)}` : "—");
 
 const Transactions = () => {
-  const [tab, setTab] = useState<"all" | "members" | "fees">("all");
+  const [tab, setTab] = useState<"all" | "members" | "fees" | "completed">("all");
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [selectedTransaction, setSelectedTransaction] = useState<TransactionProps | null>(null);
   const [circles, setCircles] = useState<any[]>([]);
@@ -65,8 +65,19 @@ const Transactions = () => {
         <button type="button" onClick={() => setTab("all")} className={"rounded-lg px-3.5 py-1.5 text-xs font-semibold " + (tab === "all" ? "bg-blue-600 text-white" : "bg-slate-100 dark:bg-slate-800")}>All Transactions ({transactions.length})</button>
         <button type="button" onClick={() => setTab("members")} className={"rounded-lg px-3.5 py-1.5 text-xs font-semibold " + (tab === "members" ? "bg-blue-600 text-white" : "bg-slate-100 dark:bg-slate-800")}>Member Transactions ({transactions.filter((t: any) => t.transaction_type !== "commission").length})</button>
         <button type="button" onClick={() => setTab("fees")} className={"rounded-lg px-3.5 py-1.5 text-xs font-semibold " + (tab === "fees" ? "bg-blue-600 text-white" : "bg-slate-100 dark:bg-slate-800")}>Kukohwa Fees ({circles.length})</button>
+        <button type="button" onClick={() => setTab("completed")} className={"rounded-lg px-3.5 py-1.5 text-xs font-semibold " + (tab === "completed" ? "bg-blue-600 text-white" : "bg-slate-100 dark:bg-slate-800")}>Completed Circles ({circles.filter((c: any) => c.is_completed).length})</button>
       </div>
-      {tab === "fees" ? (
+      {tab === "completed" ? (
+        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 divide-y divide-slate-200 dark:divide-slate-800">
+          {circles.filter((c: any) => c.is_completed).map((c: any) => (
+            <div key={c.id} className="p-4 flex flex-wrap items-center justify-between gap-4">
+              <div><p className="font-bold">{c.name} <span className="rounded-full bg-emerald-500/20 text-emerald-500 px-2 py-0.5 text-xs ml-1.5">Completed ✓</span></p><p className="text-xs text-slate-500 mt-0.5">Rounds Completed: <strong>{c.payout_history?.length || c.current_round}</strong> • Total Volume: <strong>US${Number(c.pool_total).toFixed(2)}</strong> • Total Kukohwa Fees: <strong className="text-emerald-500">US${Number(c.circle_commission).toFixed(2)}</strong></p></div>
+              <button type="button" onClick={() => setSelectedCircle(c)} className="inline-flex items-center gap-1 rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-xs font-semibold"><Eye className="w-3.5 h-3.5" /> View Records & Members</button>
+            </div>
+          ))}
+          {circles.filter((c: any) => c.is_completed).length === 0 && <div className="p-6 text-center text-sm text-slate-500">No completed circles yet.</div>}
+        </div>
+      ) : tab === "fees" ? (
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 divide-y divide-slate-200 dark:divide-slate-800">
           {circles.map((c: any) => (
             <div key={c.id} className="p-4 flex flex-wrap items-center justify-between gap-4">
