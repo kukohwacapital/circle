@@ -225,3 +225,12 @@ class ChangePasswordSerializer(serializers.Serializer):
 
 #     def get_role_display(self, obj):
 #         return obj.get_role_display()
+
+
+class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
+    def validate(self, attrs):
+        data = super().validate(attrs)
+        member = getattr(self.user, "member", None)
+        if member and getattr(member, "status", "") in ("Paused", "Suspended"):
+            raise serializers.ValidationError({"detail": "Your account has been paused. Please contact support or a Circle Advisor for assistance."})
+        return data

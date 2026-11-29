@@ -64,7 +64,7 @@ const columns: ColumnDef<MemberProps>[] = [
     cell: ({ row }) => {
       return (
         <div
-          className={`font-light rounded-full px-1 py-0.5 text-center ${row.original.status === "Active" ? "bg-green-600 text-white" : row.original.status === "Suspended" ? "bg-red-600 text-white" : "bg-blue-900 text-white"}`}
+          className={`font-light rounded-full px-1 py-0.5 text-center ${row.original.status === "Active" ? "bg-green-600 text-white" : row.original.status === "Paused" ? "bg-amber-600 text-white" : row.original.status === "Suspended" ? "bg-red-600 text-white" : "bg-blue-900 text-white"}`}
         >
           {row.original.status}
         </div>
