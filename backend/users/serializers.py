@@ -82,8 +82,9 @@ class RegisterSerializer(serializers.ModelSerializer):
         nid = validated_data.pop("national_id")
         phone = validated_data.pop("phone_number").strip()
         address = validated_data.pop("residential_address").strip()
-        first_name = validated_data.pop("first_name", "") or validated_data.get("username", "") or validated_data.get("email", "").split("@")[0]
-        last_name = validated_data.pop("last_name", "")
+        email_prefix = validated_data.get("email", "").split("@")[0]
+        first_name = (validated_data.pop("first_name", "") or validated_data.get("username", "") or email_prefix).strip()
+        last_name = (validated_data.pop("last_name", "") or "").strip()
         user = User.objects.create_user(first_name=first_name, last_name=last_name, **validated_data)
         member = Member.objects.filter(email=user.email).first()
         if not member:

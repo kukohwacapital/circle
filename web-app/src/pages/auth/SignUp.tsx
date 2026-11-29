@@ -32,7 +32,8 @@ export default function SignUp() {
       toast.success("Account created! Please sign in.");
       navigate("/login");
     } catch (err: any) {
-      const msg = typeof err === "object" ? Object.values(err).flat().join(" ") : "Registration failed.";
+      const payload = err?.response?.data || err;
+      const msg = typeof payload === "object" ? Object.values(payload).flat().join(" ") : String(payload || "Registration failed.");
       toast.error(msg || "Registration failed.");
     } finally {
       setLoading(false);
