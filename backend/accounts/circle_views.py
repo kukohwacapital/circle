@@ -83,3 +83,7 @@ class CircleViewSet(viewsets.ViewSet):
     @action(detail=False, methods=["post"])
     def end_circle(self, request):
         return act.end_circle(request)
+
+    @action(detail=False, methods=["post"])
+    def leave_completed(self, request):
+        return act.leave_completed(request)

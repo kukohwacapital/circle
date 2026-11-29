@@ -26,6 +26,8 @@ def get_my_circles(request, member):
         txns = list(SavingsTransaction.objects.filter(account__product=prod).select_related("account__member").order_by("-created_at"))
         is_treasurer = bool(prod.created_by_id == user.id)
         my_acc = next((x for x in all_accs if x.member_id == member.id), None)
+        if my_acc and my_acc.membership_status == "archived" and not is_treasurer:
+            continue
         if my_acc and my_acc.membership_status in ("removed", "declined") and not is_treasurer:
             my_txns = [{"id": t.id, "amount": str(t.amount), "round_number": t.round_number, "payment_method": t.payment_method, "external_reference": t.external_reference, "created_at": t.created_at} for t in txns if t.account_id == my_acc.id and t.transaction_type == "deposit" and t.status == "confirmed"]
             circles_data.append({"id": prod.id, "name": prod.name, "invite_code": prod.invite_code, "is_removed_member": my_acc.membership_status == "removed", "is_declined_member": my_acc.membership_status == "declined", "my_contributions": my_txns})
@@ -244,3 +246,14 @@ def end_circle(request):
     prod.is_active = False
     prod.save(update_fields=["is_active"])
     return Response({"status": "completed"})
+
+def leave_completed(request):
+    prod = get_object_or_404(SavingsProduct, id=request.data.get("circle_id"))
+    if prod.is_active:
+        return Response({"detail": "Cannot remove an active circle. Wait until the Treasurer ends it."}, status=status.HTTP_400_BAD_REQUEST)
+    member = getattr(request.user, "member", None)
+    if not member:
+        from members.models import Member
+        member = Member.objects.filter(email=request.user.email).first()
+    SavingsAccount.objects.filter(member=member, product=prod).update(membership_status="archived")
+    return Response({"status": "archived"})
