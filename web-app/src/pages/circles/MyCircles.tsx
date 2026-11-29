@@ -23,7 +23,23 @@ export default function MyCircles() {
     try {
       const res: any = await api.get(q ? `/circles/my/?q=${encodeURIComponent(q)}` : "/circles/my/");
       setData(res);
-      (res?.circles || []).forEach((item: any) => { const rKey = `circle_seen_removed_${item.id}`; const dKey = `circle_seen_declined_${item.id}`; if (item.is_removed_member && !sessionStorage.getItem(rKey)) { toast.error(`You have been removed from "${item.name}" by the Treasurer.`, { toastId: rKey }); sessionStorage.setItem(rKey, "1"); } if (item.is_declined_member && !sessionStorage.getItem(dKey)) { toast.error(`Your request to join "${item.name}" was declined by the Treasurer.`, { toastId: dKey }); sessionStorage.setItem(dKey, "1"); } (item.confirmed_contributions || []).forEach((cc: any) => { const cKey = `circle_seen_paid_${cc.id}`; if (!localStorage.getItem(cKey)) { toast.success(`Your US$${Number(cc.amount).toFixed(2)} payment in "${item.name}" (Round ${cc.round_number}) was confirmed by the Treasurer!`); localStorage.setItem(cKey, "1"); } }); });
+      const list = res?.circles || [];
+      const prevMap: Record<string, string> = JSON.parse(localStorage.getItem("circle_known_names") || "{}");
+      const currIds = new Set(list.map((x: any) => String(x.id)));
+      Object.entries(prevMap).forEach(([id, nm]) => {
+        if (!currIds.has(id)) {
+          toast.info(`The Treasurer has deleted "${nm}".`, { toastId: `deleted-${id}` });
+        }
+      });
+      const nextMap: Record<string, string> = {};
+      list.forEach((x: any) => { if (!x.is_removed_member && !x.is_declined_member) nextMap[String(x.id)] = x.name; });
+      localStorage.setItem("circle_known_names", JSON.stringify(nextMap));
+      list.forEach((item: any) => {
+        const eKey = `circle_seen_ended_${item.id}`;
+        if (item.is_completed && !sessionStorage.getItem(eKey)) {
+          toast.success(`Circle "${item.name}" has been marked as Completed by the Treasurer! 🎉`, { toastId: eKey });
+          sessionStorage.setItem(eKey, "1");
+        } const rKey = `circle_seen_removed_${item.id}`; const dKey = `circle_seen_declined_${item.id}`; if (item.is_removed_member && !sessionStorage.getItem(rKey)) { toast.error(`You have been removed from "${item.name}" by the Treasurer.`, { toastId: rKey }); sessionStorage.setItem(rKey, "1"); } if (item.is_declined_member && !sessionStorage.getItem(dKey)) { toast.error(`Your request to join "${item.name}" was declined by the Treasurer.`, { toastId: dKey }); sessionStorage.setItem(dKey, "1"); } (item.confirmed_contributions || []).forEach((cc: any) => { const cKey = `circle_seen_paid_${cc.id}`; if (!localStorage.getItem(cKey)) { toast.success(`Your US$${Number(cc.amount).toFixed(2)} payment in "${item.name}" (Round ${cc.round_number}) was confirmed by the Treasurer!`); localStorage.setItem(cKey, "1"); } }); });
     } catch (err: any) { toast.error(err?.detail || "Could not load circles"); }
     finally { setLoading(false); }
   };
