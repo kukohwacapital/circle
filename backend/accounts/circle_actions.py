@@ -118,7 +118,7 @@ def disburse_round(request):
     prod = get_object_or_404(SavingsProduct, id=request.data.get("circle_id"))
     if prod.created_by_id != user.id and not (user.is_superuser or user.role in ("AD", "MA")):
         return Response({"detail": "Only Circle Treasurer can complete rounds."}, status=status.HTTP_403_FORBIDDEN)
-    acc_num = (request.data.get("recipient_account_number") or "").strip()
+    acc_num = (request.data.get("recipient_account") or "").strip()
     payout_ref = (request.data.get("payout_reference") or "").strip()
     if not acc_num:
         return Response({"detail": "Please select which member was paid."}, status=status.HTTP_400_BAD_REQUEST)
@@ -145,7 +145,7 @@ def disburse_round(request):
         prod.fee_status = "unpaid"
         prod.fee_reference = ""
         prod.save(update_fields=["current_round", "fee_status", "fee_reference"])
-    return Response({"detail": f"Paid US${net_payout:.2f} to {rec_name}! Advanced to Round {prod.current_round}."})
+    return Response({"detail": f"Paid US${net_payout:.2f} to {rec_name}! Advanced to Round {prod.current_round}.", "net_amount": str(net_payout), "recipient": rec_name, "current_round": prod.current_round})
 
 def pay_fee(request):
     user = request.user
