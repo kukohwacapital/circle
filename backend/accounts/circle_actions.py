@@ -122,8 +122,6 @@ def disburse_round(request):
     payout_ref = (request.data.get("payout_reference") or "").strip()
     if not acc_num:
         return Response({"detail": "Please select which member was paid."}, status=status.HTTP_400_BAD_REQUEST)
-    if not payout_ref:
-        return Response({"detail": "Please enter the payout receipt/reference code."}, status=status.HTTP_400_BAD_REQUEST)
     recipient_acc = get_object_or_404(SavingsAccount, account_number=acc_num, product=prod)
     r_txns = list(SavingsTransaction.objects.filter(account__product=prod, transaction_type="deposit", status="confirmed", round_number=prod.current_round))
     gross = sum((t.amount for t in r_txns), Decimal("0.00"))
@@ -140,7 +138,7 @@ def disburse_round(request):
     rec_name = f"{recipient_acc.member.first_name} {recipient_acc.member.last_name}".strip()
     with transaction.atomic():
         RoundPayout.objects.create(product=prod, round_number=prod.current_round, recipient=recipient_acc.member, gross_amount=gross, fee_amount=fee, net_amount=net_payout, payout_reference=payout_ref, disbursed_by=user)
-        SavingsTransaction.objects.create(account=recipient_acc, transaction_type="withdrawal", amount=net_payout, round_number=prod.current_round, payment_method="Round Payout", external_reference=payout_ref, narration=f"Round {prod.current_round} Payout — {prod.name} paid to {rec_name} (Ref: {payout_ref})", status="confirmed", performed_by=user)
+        SavingsTransaction.objects.create(account=recipient_acc, transaction_type="withdrawal", amount=net_payout, round_number=prod.current_round, payment_method="Round Payout", external_reference=payout_ref, narration=f"Round {prod.current_round} Payout — {prod.name} paid to {rec_name}" + (f" (Ref: {payout_ref})" if payout_ref else ""), status="confirmed", performed_by=user)
         recipient_acc.has_received_payout = True
         recipient_acc.save(update_fields=["has_received_payout"])
         prod.current_round += 1
