@@ -8,7 +8,7 @@ export default function MyCircles() {
   const [notifiedRemoved, setNotifiedRemoved] = useState<Record<number, boolean>>({});
   const [loading, setLoading] = useState(true);
   const [circleName, setCircleName] = useState("");
-  const [targetAmount, setTargetAmount] = useState("50");
+  const [targetAmount, setTargetAmount] = useState("");
   const [circleType, setCircleType] = useState("rotating");
   const [inviteCode, setInviteCode] = useState("");
   const [lookupCode, setLookupCode] = useState("");
@@ -39,7 +39,7 @@ export default function MyCircles() {
         if (item.is_completed && !sessionStorage.getItem(eKey)) {
           toast.success(`Circle "${item.name}" has been marked as Completed by the Treasurer! 🎉`, { toastId: eKey });
           sessionStorage.setItem(eKey, "1");
-        } const rKey = `circle_seen_removed_${item.id}`; const dKey = `circle_seen_declined_${item.id}`; if (item.is_removed_member && !sessionStorage.getItem(rKey)) { toast.error(`You have been removed from "${item.name}" by the Treasurer.`, { toastId: rKey }); sessionStorage.setItem(rKey, "1"); } if (item.is_declined_member && !sessionStorage.getItem(dKey)) { toast.error(`Your request to join "${item.name}" was declined by the Treasurer.`, { toastId: dKey }); sessionStorage.setItem(dKey, "1"); } (item.confirmed_contributions || []).forEach((cc: any) => { const cKey = `circle_seen_paid_${cc.id}`; if (!localStorage.getItem(cKey)) { toast.success(`Your US$${Number(cc.amount).toFixed(2)} payment in "${item.name}" (Round ${cc.round_number}) was confirmed by the Treasurer!`); localStorage.setItem(cKey, "1"); } }); });
+        } const rKey = `circle_seen_removed_${item.id}`; const dKey = `circle_seen_declined_${item.id}`; if (item.is_removed_member && !sessionStorage.getItem(rKey)) { toast.error(`You have been removed from "${item.name}" by the Treasurer.`, { toastId: rKey }); sessionStorage.setItem(rKey, "1"); } if (item.is_declined_member && !sessionStorage.getItem(dKey)) { toast.error(`Your request to join "${item.name}" was declined by the Treasurer.`, { toastId: dKey }); sessionStorage.setItem(dKey, "1"); } (item.confirmed_contributions || []).forEach((cc: any) => { const cKey = `circle_seen_paid_${cc.id}`; if (cc.member_number === res?.member_number && !localStorage.getItem(cKey)) { toast.success(`Your US$${Number(cc.amount).toFixed(2)} payment in "${item.name}" was confirmed by the Treasurer!`); localStorage.setItem(cKey, "1"); } }); });
     } catch (err: any) { toast.error(err?.detail || "Could not load circles"); }
     finally { setLoading(false); }
   };
@@ -78,7 +78,7 @@ export default function MyCircles() {
   const handleDisburse = async (circle_id: number, defaultAcc?: string) => {
     try {
       const res: any = await api.post("/circles/disburse_round/", { circle_id, recipient_account: payoutRecipients[circle_id] || defaultAcc || "", payout_reference: payoutRefs[circle_id] || "" });
-      toast.success(`Paid US$${Number(res.net_amount).toFixed(2)} to ${res.recipient}! Advanced to Round ${res.current_round}.`); setPayoutRefs({ ...payoutRefs, [circle_id]: "" }); loadCircles(lookupCode);
+      toast.success(res?.detail || `Paid US$${Number(res.net_amount).toFixed(2)} to ${res.recipient}!`); setPayoutRefs({ ...payoutRefs, [circle_id]: "" }); loadCircles(lookupCode);
     } catch (err: any) { toast.error(err?.detail || "Could not disburse round"); }
   };
   const handlePayFee = async (circle_id: number) => {
@@ -140,7 +140,7 @@ export default function MyCircles() {
           <h2 className="font-semibold flex items-center gap-2"><PlusCircle className="w-4 h-4 text-blue-500" /> Start a New Circle</h2>
           <div className="grid grid-cols-3 gap-2">
             <input className="col-span-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm" placeholder="Circle name (e.g. Monthly Mukando)" value={circleName} onChange={(e) => setCircleName(e.target.value)} required />
-            <input type="number" step="0.01" className="rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm" placeholder="USD Target" value={targetAmount} onChange={(e) => setTargetAmount(e.target.value)} required />
+            <input type="number" step="0.01" className="rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm" placeholder={circleType === "goal" ? "Set Goal (Optional)" : "Set Target (Optional)"} value={targetAmount} onChange={(e) => setTargetAmount(e.target.value)} />
           </div>
           <select className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 px-3 py-2 text-sm" value={circleType} onChange={(e) => setCircleType(e.target.value)}>
             <option value="rotating">Rotating Mukando (Members take turns receiving pot)</option>
@@ -216,7 +216,7 @@ export default function MyCircles() {
                     <span>Code: <strong className="font-mono text-slate-800 dark:text-slate-200">{c.invite_code}</strong></span>
                     <button type="button" onClick={() => { navigator.clipboard.writeText(c.invite_code); toast.info("Copied!"); }} className="inline-flex items-center gap-1 text-blue-400 hover:underline"><Copy className="w-3 h-3" /> Copy</button>
                     <a href={`https://wa.me{shareText}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-emerald-400 hover:underline"><Share2 className="w-3 h-3" /> Share on WhatsApp</a>
-                    <span>• Target: <strong>US${Number(c.target_contribution).toFixed(2)}</strong></span>
+                    {Number(c.target_contribution) > 0 && <span>• {c.circle_type === "goal" ? "Goal" : "Target"}: <strong>US${Number(c.target_contribution).toFixed(2)}</strong></span>}
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-4 text-right">
@@ -299,7 +299,7 @@ export default function MyCircles() {
               <div className="rounded-xl bg-slate-50 dark:bg-slate-950/60 p-3.5 border border-slate-200 dark:border-slate-800">
                 <p className="text-xs font-semibold uppercase text-slate-400 mb-2">Log Your Contribution {c.circle_type === "rotating" ? `(Round ${c.current_round})` : ""}</p>
                 <div className="grid sm:grid-cols-4 gap-2">
-                  <input type="number" step="0.01" className="rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-1.5 text-sm" value={contribAmounts[c.id] ?? c.target_contribution} onChange={(e) => setContribAmounts({ ...contribAmounts, [c.id]: e.target.value })} />
+                  <input type="number" step="0.01" placeholder="Amount (USD)" className="rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-1.5 text-sm" value={contribAmounts[c.id] ?? (c.circle_type === "goal" ? "" : (Number(c.target_contribution) > 0 ? c.target_contribution : ""))} onChange={(e) => setContribAmounts({ ...contribAmounts, [c.id]: e.target.value })} />
                   <select className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 px-3 py-1.5 text-sm" value={contribMethods[c.id] || "EcoCash"} onChange={(e) => setContribMethods({ ...contribMethods, [c.id]: e.target.value })}>
                     <option value="EcoCash">EcoCash</option><option value="InnBucks">InnBucks</option><option value="Cash">Cash</option><option value="Bank Transfer">Bank Transfer</option>
                   </select>
