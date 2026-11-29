@@ -227,6 +227,26 @@ export default function MyCircles() {
               )}
               {c.circle_type === "rotating" && (
                 <div className="space-y-3 rounded-xl border border-blue-500/30 bg-blue-500/10 p-4">
+                  {c.is_treasurer && (() => {
+                    const unpaid = (c.members || []).filter((m: any) => m.status !== "confirmed");
+                    return unpaid.length > 0 ? (
+                      <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 space-y-2">
+                        <p className="text-xs font-semibold text-amber-600 dark:text-amber-300">
+                          Awaiting confirmed Round {c.current_round} payment from {unpaid.length} member(s) before advancing:
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                          {unpaid.map((u: any) => (
+                            <span key={u.account_number} className="inline-flex items-center gap-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-2.5 py-1 text-xs">
+                              <strong>{u.name}</strong> ({u.status})
+                              {u.can_remove && (
+                                <button type="button" onClick={() => handleRemoveMember(u.account_number, u.name)} className="text-red-500 hover:underline font-semibold ml-1">Remove</button>
+                              )}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    ) : null;
+                  })()}
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="text-sm">
                       <span className="text-xs uppercase font-bold text-blue-400 block">Round {c.current_round} Scheduled Recipient • Net Payout: US${Number(c.net_round_payout).toFixed(2)} (after {c.commission_rate}% fee)</span>
@@ -241,7 +261,7 @@ export default function MyCircles() {
                         ))}
                       </select>
                       <input className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 px-3 py-1.5 text-xs" placeholder="Payout Ref / Note (Optional)" value={payoutRefs[c.id] || ""} onChange={(e) => setPayoutRefs({ ...payoutRefs, [c.id]: e.target.value })} />
-                      <button type="button" disabled={Number(c.round_fee) > 0 && c.fee_status !== "paid"} onClick={() => handleDisburse(c.id, c.members.find((x: any) => x.payout_position === c.current_round)?.account_number || c.members[0]?.account_number)} className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-50 disabled:cursor-not-allowed px-3.5 py-1.5 text-xs font-semibold text-white"><Send className="w-3.5 h-3.5" /> {Number(c.round_fee) > 0 && c.fee_status !== "paid" ? `Confirm US$${Number(c.round_fee).toFixed(2)} Circle Fee First` : `Pay US$${Number(c.net_round_payout).toFixed(2)} & Complete Round ${c.current_round}`}</button>
+                      <button type="button" disabled={Number(c.round_pool) <= 0 || (c.members || []).some((m: any) => m.status !== "confirmed") || (Number(c.round_fee) > 0 && c.fee_status !== "paid")} onClick={() => handleDisburse(c.id, c.members.find((x: any) => x.payout_position === c.current_round)?.account_number || c.members[0]?.account_number)} className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-50 disabled:cursor-not-allowed px-3.5 py-1.5 text-xs font-semibold text-white"><Send className="w-3.5 h-3.5" /> {Number(c.round_fee) > 0 && c.fee_status !== "paid" ? `Confirm US$${Number(c.round_fee).toFixed(2)} Circle Fee First` : `Pay US$${Number(c.net_round_payout).toFixed(2)} & Complete Round ${c.current_round}`}</button>
                     </div>
                   )}
                 </div>
