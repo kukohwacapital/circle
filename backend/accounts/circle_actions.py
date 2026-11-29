@@ -246,6 +246,11 @@ def end_circle(request):
     prod = get_object_or_404(SavingsProduct, id=request.data.get("circle_id"))
     if prod.created_by_id != user.id and not (user.is_superuser or user.role in ("AD", "MA")):
         return Response({"detail": "Only the Circle Treasurer can end this circle."}, status=status.HTTP_403_FORBIDDEN)
+    r_txns = SavingsTransaction.objects.filter(account__product=prod, transaction_type="deposit", status="confirmed", round_number=prod.current_round)
+    gross = sum((t.amount for t in r_txns), Decimal("0.00"))
+    fee = (gross * prod.commission_rate / Decimal("100")).quantize(Decimal("0.01"))
+    if fee > Decimal("0.00") and prod.fee_status != "paid":
+        return Response({"detail": f"Kukohwa {prod.commission_rate}% fee (US${fee:.2f}) must be paid and confirmed before ending this circle."}, status=status.HTTP_400_BAD_REQUEST)
     prod.is_active = False
     prod.save(update_fields=["is_active"])
     return Response({"status": "completed"})
@@ -274,7 +279,7 @@ def get_circle_history(request, member):
         pays = list(RoundPayout.objects.filter(product=prod).select_related("recipient").order_by("-disbursed_at"))
         v_txns = txns if is_tr else [t for t in txns if my_acc and t.account_id == my_acc.id]
         v_pays = pays if is_tr else [rp for rp in pays if rp.recipient_id == member.id]
-        st = "Removed" if (my_acc and my_acc.membership_status == "removed" and not is_tr) else ("Completed" if not prod.is_active else "Open")
+        st = "Completed" if not prod.is_active else ("Removed" if (my_acc and my_acc.membership_status == "removed" and not is_tr) else "Open")
         items.append({
             "id": prod.id, "name": prod.name, "circle_type": prod.circle_type, "invite_code": prod.invite_code, "created_at": prod.created_at, "status": st, "is_treasurer": is_tr,
             "members": [{"name": f"{x.member.first_name} {x.member.last_name}".strip(), "membership_number": x.member.membership_number} for x in all_accs if x.membership_status in ("active", "archived")] if is_tr else [],
