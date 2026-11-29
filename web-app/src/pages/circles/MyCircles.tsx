@@ -23,7 +23,7 @@ export default function MyCircles() {
     try {
       const res: any = await api.get(q ? `/circles/my/?q=${encodeURIComponent(q)}` : "/circles/my/");
       setData(res);
-      (res?.circles || []).forEach((item: any) => { if (item.is_removed_member && !notifiedRemoved[item.id]) { toast.error(`You have been removed from "${item.name}" by the Treasurer.`); setNotifiedRemoved((prev) => ({ ...prev, [item.id]: true })); } });
+      (res?.circles || []).forEach((item: any) => { if (item.is_removed_member && !notifiedRemoved[item.id]) { toast.error(`You have been removed from "${item.name}" by the Treasurer.`, { toastId: `removed-${item.id}` }); setNotifiedRemoved((prev) => ({ ...prev, [item.id]: true })); } });
     } catch (err: any) { toast.error(err?.detail || "Could not load circles"); }
     finally { setLoading(false); }
   };
