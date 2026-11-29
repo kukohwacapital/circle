@@ -12,8 +12,8 @@ def get_my_circles(request, member):
     is_super = bool(user.is_superuser or user.role in ("AD", "MA"))
     is_advisor = bool(user.role == "CA")
     q = (request.query_params.get("q") or "").strip()
-    if is_super:
-        products = SavingsProduct.objects.filter(is_active=True).order_by("-created_at")
+    if (is_super or is_advisor) and q:
+        products = SavingsProduct.objects.filter(is_active=True, invite_code__iexact=q)
     elif is_advisor:
         products = SavingsProduct.objects.filter(is_active=True, invite_code__iexact=q) if q else SavingsProduct.objects.filter(id__in=SavingsAccount.objects.filter(member=member).values_list("product_id", flat=True), is_active=True)
     else:
