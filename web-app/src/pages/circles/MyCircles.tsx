@@ -208,7 +208,7 @@ export default function MyCircles() {
                         ))}
                       </select>
                       <input className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 px-3 py-1.5 text-xs" placeholder="Payout Ref / Note (Optional)" value={payoutRefs[c.id] || ""} onChange={(e) => setPayoutRefs({ ...payoutRefs, [c.id]: e.target.value })} />
-                      <button type="button" onClick={() => handleDisburse(c.id, c.members.find((x: any) => x.payout_position === c.current_round)?.account_number || c.members[0]?.account_number)} className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 px-3.5 py-1.5 text-xs font-semibold text-white"><Send className="w-3.5 h-3.5" /> Pay US${Number(c.net_round_payout).toFixed(2)} & Complete Round {c.current_round}</button>
+                      <button type="button" disabled={Number(c.round_fee) > 0 && c.fee_status !== "paid"} onClick={() => handleDisburse(c.id, c.members.find((x: any) => x.payout_position === c.current_round)?.account_number || c.members[0]?.account_number)} className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-50 disabled:cursor-not-allowed px-3.5 py-1.5 text-xs font-semibold text-white"><Send className="w-3.5 h-3.5" /> {Number(c.round_fee) > 0 && c.fee_status !== "paid" ? `Confirm US$${Number(c.round_fee).toFixed(2)} Circle Fee First` : `Pay US$${Number(c.net_round_payout).toFixed(2)} & Complete Round ${c.current_round}`}</button>
                     </div>
                   )}
                 </div>

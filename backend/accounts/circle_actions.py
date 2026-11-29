@@ -122,6 +122,8 @@ def disburse_round(request):
     gross = sum((t.amount for t in r_txns), Decimal("0.00"))
     fee = (gross * prod.commission_rate / Decimal("100")).quantize(Decimal("0.01"))
     net = (gross - fee).quantize(Decimal("0.01"))
+    if fee > Decimal("0.00") and prod.fee_status != "paid":
+        return Response({"detail": f"Kukohwa {prod.commission_rate}% fee (US${fee:.2f}) must be confirmed before completing Round {prod.current_round}."}, status=status.HTTP_400_BAD_REQUEST)
     payout_ref = (request.data.get("payout_reference") or "").strip()
     with transaction.atomic():
         chosen_acc.has_received_payout = True
@@ -148,7 +150,7 @@ def pay_fee(request):
 
 def confirm_fee(request):
     user = request.user
-    if not (user.is_superuser or user.role in ("AD", "MA")):
+    if not (user.is_superuser or user.role in ("AD", "MA", "CA")):
         return Response({"detail": "Only Kukohwa Admin can confirm platform fees."}, status=status.HTTP_403_FORBIDDEN)
     prod = get_object_or_404(SavingsProduct, id=request.data.get("circle_id"))
     prod.fee_status = "paid"
