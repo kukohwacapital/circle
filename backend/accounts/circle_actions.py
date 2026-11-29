@@ -12,8 +12,8 @@ def get_my_circles(request, member):
     is_super = bool(user.is_superuser or user.role in ("AD", "MA"))
     is_advisor = bool(user.role == "CA")
     q = (request.query_params.get("q") or "").strip()
-    if (is_super or is_advisor) and q:
-        products = SavingsProduct.objects.filter(is_active=True, invite_code__iexact=q)
+    if (is_super or is_advisor) and (q or request.query_params.get("all") == "1"):
+        products = SavingsProduct.objects.filter(is_active=True, invite_code__iexact=q) if q else SavingsProduct.objects.filter(is_active=True).order_by("-created_at")
     elif is_advisor:
         products = SavingsProduct.objects.filter(is_active=True, invite_code__iexact=q) if q else SavingsProduct.objects.filter(id__in=SavingsAccount.objects.filter(member=member).values_list("product_id", flat=True), is_active=True)
     else:
@@ -49,7 +49,7 @@ def get_my_circles(request, member):
             pool_total += all_conf
             round_pool += conf
             st = "pending" if pend else ("confirmed" if conf >= prod.target_contribution and prod.target_contribution > 0 else ("partial" if conf > 0 else "unpaid"))
-            can_remove = bool(is_treasurer and prod.created_by_id != getattr(getattr(acc.member, "user_account", None), "id", None) and conf == 0 and not acc.has_received_payout)
+            can_remove = bool(is_treasurer and prod.created_by_id != getattr(getattr(acc.member, "user_account", None), "id", None) and not acc.has_received_payout)
             members_status.append({"account_number": acc.account_number, "membership_number": acc.member.membership_number, "name": f"{acc.member.first_name} {acc.member.last_name}".strip(), "payout_position": idx, "has_received_payout": acc.has_received_payout, "confirmed_total": str(conf), "status": st, "can_remove": can_remove})
         for t in txns:
             if t.status == "confirmed":
@@ -160,8 +160,25 @@ def confirm_fee(request):
     if not (user.is_superuser or user.role in ("AD", "MA", "CA")):
         return Response({"detail": "Only Kukohwa Admin can confirm platform fees."}, status=status.HTTP_403_FORBIDDEN)
     prod = get_object_or_404(SavingsProduct, id=request.data.get("circle_id"))
-    prod.fee_status = "paid"
-    prod.save(update_fields=["fee_status"])
+    r_txns = SavingsTransaction.objects.filter(account__product=prod, transaction_type="deposit", status="confirmed", round_number=prod.current_round)
+    round_pool = sum((t.amount for t in r_txns), Decimal("0.00"))
+    round_fee = (round_pool * prod.commission_rate / Decimal("100")).quantize(Decimal("0.01"))
+    with transaction.atomic():
+        prod.fee_status = "paid"
+        prod.save(update_fields=["fee_status"])
+        acc = SavingsAccount.objects.filter(product=prod).first()
+        if acc and round_fee > Decimal("0.00"):
+            SavingsTransaction.objects.create(
+                account=acc,
+                transaction_type="commission",
+                amount=round_fee,
+                round_number=prod.current_round,
+                payment_method="Kukohwa Fee",
+                external_reference=prod.fee_reference or f"FEE-R{prod.current_round}",
+                narration=f"Kukohwa Platform Fee — {prod.name} (Round {prod.current_round})",
+                status="confirmed",
+                performed_by=user,
+            )
     return Response({"fee_status": prod.fee_status})
 
 def delete_circle(request):
