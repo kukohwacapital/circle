@@ -179,10 +179,9 @@ def remove_member(request):
     prod = acc.product
     if prod.created_by_id != user.id and not (user.is_superuser or user.role in ("AD", "MA")):
         return Response({"detail": "Only Circle Treasurer can remove members."}, status=status.HTTP_403_FORBIDDEN)
-    if SavingsTransaction.objects.filter(account=acc, status="confirmed").exists() or acc.has_received_payout:
-        return Response({"detail": "Cannot remove a member with confirmed transactions or payouts."}, status=status.HTTP_400_BAD_REQUEST)
-    SavingsTransaction.objects.filter(account=acc).delete()
-    acc.delete()
+    SavingsTransaction.objects.filter(account=acc, status="pending").delete()
+    acc.membership_status = "removed"
+    acc.save(update_fields=["membership_status"])
     return Response({"detail": "Member removed."})
 
 def review_member(request):
