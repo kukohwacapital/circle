@@ -1,127 +1,73 @@
-import { FC, useState } from "react";
-// import axios from "axios";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import api from "@/lib/api";
 import { toast } from "react-toastify";
 
-import LoginSvg from "@/assets/authenticate.svg";
-import Logo from "@/assets/circle-logo.svg";
-// import { apiBaseUrl } from "@/constants";
-// components
-import FormInput from "@/components/FormInput";
-import Button from "@/components/Button";
-import Spinner from "@/components/Spinner";
-import { useRegister } from "@/hooks/api/auth";
-import { getApiErrorMessage } from "@/lib/utils";
-
-const SignUp: FC = () => {
-  // TODO: manage input type and icon state independently and validate form input
-  // const [inputType, setInputType] = useState("password");
-  // const [inputIcon, setInputIcon] = useState("EyeOff");
-  // const [loading, setLoading] = useState(false);
-
-  const [username, setUsername] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [password2, setPassword2] = useState("");
-
+export default function SignUp() {
   const navigate = useNavigate();
- const { mutate: register, isPending: isRegisterPending } = useRegister();
- 
+  const [loading, setLoading] = useState(false);
+  const [form, setForm] = useState({
+    first_name: "",
+    last_name: "",
+    email: "",
+    phone_number: "",
+    national_id: "",
+    residential_address: "",
+    password: "",
+    confirm_password: "",
+  });
 
-  const handleSignup = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (password !== password2) {
-      toast.error("Passwords do not match", { autoClose: 2000 });
+    if (form.password !== form.confirm_password) {
+      toast.error("Passwords do not match.");
       return;
     }
-    // setLoading(true);
-   register(
-      { username, email, password, confirm_password: password2 },
-      {
-        onSuccess: () => {
-          // setLoading(false);
-          toast.success("Account created successfully", { autoClose: 2000 });
-          navigate("/login");
-        },
-        onError: (error) => {
-          // setLoading(false);
-          toast.error(getApiErrorMessage(error, "Unable to create account"), { autoClose: 2000 });
-        },
-      },
-      )
+    setLoading(true);
+    try {
+      await api.post("/auth/register", {
+        ...form,
+        username: form.email.trim().toLowerCase(),
+      });
+      toast.success("Account created! Please sign in.");
+      navigate("/login");
+    } catch (err: any) {
+      const msg = typeof err === "object" ? Object.values(err).flat().join(" ") : "Registration failed.";
+      toast.error(msg || "Registration failed.");
+    } finally {
+      setLoading(false);
+    }
   };
-  
+
   return (
-    <div className="w-full h-screen  flex  text-slate-700  dark:bg-blue-900 dark:text-slate-300">
-      <div className="lg:w-1/2 rounded-e-full flex flex-col justify-center items-center bg-slate-200 text-center max-md:hidden  dark:bg-blue-950 dark:text-slate-300">
-        <img src={LoginSvg} alt="login" className="w-72 h-72" />
-        <div className="max-w-96 text-left">
-          <h1 className="text-4xl py-5">Create an account</h1>
-          <p className=" text-lg">
-            Ready to get started? Just a few steps away from joining our
-            community. Please complete the registration form to set up your
-            account.
-          </p>
+    <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 px-4 py-8">
+      <div className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm space-y-5">
+        <div className="text-center space-y-1">
+          <img src="/circle-logo.svg" alt="Circle logo" className="h-12 mx-auto" />
+          <h1 className="text-2xl font-bold tracking-tight">Create your Circle Account</h1>
+          <p className="text-xs text-slate-500 dark:text-slate-400">Circle by Kukohwa • Member Verification & Sign Up</p>
         </div>
-      </div>
-      <div className="lg:w-1/2 w-full">
-        <div className="w-full h-full flex  flex-col  items-center justify-center">
-          <div className="mb-2">
-            <img src={Logo} alt="Circle logo" className="w-32 h-32" />
-            <h3 className="pb-3 text-lg">Create account!</h3>
+        <form onSubmit={handleSubmit} className="space-y-3">
+          <div className="grid grid-cols-2 gap-2">
+            <input className="rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm" placeholder="First Name" value={form.first_name} onChange={(e) => setForm({ ...form, first_name: e.target.value })} required />
+            <input className="rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm" placeholder="Surname" value={form.last_name} onChange={(e) => setForm({ ...form, last_name: e.target.value })} required />
           </div>
-          <form className="w-72 space-y-4" onSubmit={handleSignup}>
-            <FormInput
-              type="text"
-              name="Name"
-              value={username}
-              placeholder="Name"
-              className=""
-              label="Name"
-              onChange={(e) => setUsername(e.target.value)}
-            />
-            <FormInput
-              type="email"
-              name="email"
-              value={email}
-              placeholder="Email"
-              label="Email"
-              onChange={(e) => setEmail(e.target.value)}
-            />
-            <FormInput
-              type="password"
-              name="password"
-              placeholder="Password"
-              value={password}
-              label="Password"
-              onChange={(e) => setPassword(e.target.value)}
-            />
-            <FormInput
-              type="password"
-              name="confirmPassword"
-              placeholder="Confirm Password"
-              value={password2}
-              label="ConfirmPassword"
-              onChange={(e) => setPassword2(e.target.value)}
-            />
-            <Button
-              text={isRegisterPending ? <Spinner /> : "Sign Up"}
-              type="submit"
-              variant="secondary"
-              className="my-5 w-full"
-            />
-          </form>
-          <div className="border border-slate-300 w-72 mt-7 mb-3"></div>
-          <p>
-            Don't have an account?{" "}
-            <Link className="ps-3 text-blue-700" to="/login">
-              Sign In
-            </Link>
-          </p>
-        </div>
+          <input type="email" className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm" placeholder="Email Address" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required />
+          <input className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm" placeholder="Phone Number (e.g. 0772 123 456)" value={form.phone_number} onChange={(e) => setForm({ ...form, phone_number: e.target.value })} required />
+          <input className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm" placeholder="National ID / Passport Number" value={form.national_id} onChange={(e) => setForm({ ...form, national_id: e.target.value })} required />
+          <input className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm" placeholder="Residential Address (e.g. 14 Samora Machel Ave, Harare)" value={form.residential_address} onChange={(e) => setForm({ ...form, residential_address: e.target.value })} required />
+          <div className="grid grid-cols-2 gap-2">
+            <input type="password" className="rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm" placeholder="Password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required />
+            <input type="password" className="rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm" placeholder="Confirm Password" value={form.confirm_password} onChange={(e) => setForm({ ...form, confirm_password: e.target.value })} required />
+          </div>
+          <button type="submit" disabled={loading} className="w-full rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold py-2.5 text-sm">
+            {loading ? "Creating Account..." : "Sign Up"}
+          </button>
+        </form>
+        <p className="text-center text-xs text-slate-500">
+          Already have an account? <Link to="/login" className="text-blue-500 font-semibold hover:underline">Sign In</Link>
+        </p>
       </div>
     </div>
   );
-};
-
-export default SignUp;
+}

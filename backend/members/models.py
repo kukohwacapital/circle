@@ -58,6 +58,7 @@ class Member(models.Model):
     # Address
     country = models.CharField(max_length=100)
     county = models.CharField(max_length=100)
+    residential_address = models.CharField(max_length=255, blank=True, default="")
     city = models.CharField(max_length=100)
 
     # Status
