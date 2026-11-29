@@ -90,4 +90,6 @@ class CircleViewSet(viewsets.ViewSet):
 
     @action(detail=False, methods=["get"])
     def history(self, request):
-        return act.get_circle_history(request, _get_or_create_member(request.user))
+        from members.models import Member
+        m = getattr(request.user, "member", None) or Member.objects.filter(email=request.user.email).first()
+        return act.get_circle_history(request, m)
