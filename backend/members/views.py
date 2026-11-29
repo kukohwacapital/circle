@@ -79,3 +79,24 @@ def remove_profile(self, request, *args, **kwargs):
     member.delete()
     return Response(status=status.HTTP_204_NO_CONTENT)
 MemberViewSet.remove_profile = remove_profile
+
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import IsAuthenticated
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def force_delete_member(request, membership_number):
+    if not (request.user.is_superuser or getattr(request.user, "role", "") in ("AD", "MA")):
+        return Response({"detail": "Only Admin can delete members."}, status=status.HTTP_403_FORBIDDEN)
+    from accounts.models import SavingsAccount, SavingsTransaction, RoundPayout
+    member = Member.objects.filter(membership_number=membership_number).first()
+    if not member:
+        return Response({"detail": "Member not found."}, status=status.HTTP_404_NOT_FOUND)
+    RoundPayout.objects.filter(recipient=member).delete()
+    SavingsTransaction.objects.filter(account__member=member).delete()
+    SavingsAccount.objects.filter(member=member).delete()
+    User = get_user_model()
+    User.objects.filter(member=member).delete()
+    User.objects.filter(email=member.email, is_superuser=False).delete()
+    member.delete()
+    return Response(status=status.HTTP_204_NO_CONTENT)
