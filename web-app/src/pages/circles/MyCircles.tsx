@@ -23,7 +23,7 @@ export default function MyCircles() {
     try {
       const res: any = await api.get(q ? `/circles/my/?q=${encodeURIComponent(q)}` : "/circles/my/");
       setData(res);
-      (res?.circles || []).forEach((item: any) => { const rKey = `circle_seen_removed_${item.id}`; const dKey = `circle_seen_declined_${item.id}`; if (item.is_removed_member && !sessionStorage.getItem(rKey)) { toast.error(`You have been removed from "${item.name}" by the Treasurer.`, { toastId: rKey }); sessionStorage.setItem(rKey, "1"); } if (item.is_declined_member && !sessionStorage.getItem(dKey)) { toast.error(`Your request to join "${item.name}" was declined by the Treasurer.`, { toastId: dKey }); sessionStorage.setItem(dKey, "1"); } });
+      (res?.circles || []).forEach((item: any) => { const rKey = `circle_seen_removed_${item.id}`; const dKey = `circle_seen_declined_${item.id}`; if (item.is_removed_member && !sessionStorage.getItem(rKey)) { toast.error(`You have been removed from "${item.name}" by the Treasurer.`, { toastId: rKey }); sessionStorage.setItem(rKey, "1"); } if (item.is_declined_member && !sessionStorage.getItem(dKey)) { toast.error(`Your request to join "${item.name}" was declined by the Treasurer.`, { toastId: dKey }); sessionStorage.setItem(dKey, "1"); } (item.confirmed_contributions || []).forEach((cc: any) => { const cKey = `circle_seen_paid_${cc.id}`; if (!localStorage.getItem(cKey)) { toast.success(`Your US$${Number(cc.amount).toFixed(2)} payment in "${item.name}" (Round ${cc.round_number}) was confirmed by the Treasurer!`); localStorage.setItem(cKey, "1"); } }); });
     } catch (err: any) { toast.error(err?.detail || "Could not load circles"); }
     finally { setLoading(false); }
   };
