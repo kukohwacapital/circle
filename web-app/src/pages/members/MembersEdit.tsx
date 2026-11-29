@@ -536,7 +536,7 @@ const MembersEdit = () => {
                 name="county"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>County</FormLabel>
+                    <FormLabel>Province</FormLabel>
                     <FormControl>
                       <Input
                         placeholder="Nairobi"
