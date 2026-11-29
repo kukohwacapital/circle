@@ -18,7 +18,7 @@ const currency = (amount: number) => Number(amount || 0).toLocaleString(undefine
 const titleCase = (value: string) => (value ? `${value.charAt(0).toUpperCase()}${value.slice(1)}` : "—");
 
 const Transactions = () => {
-  const [tab, setTab] = useState<"all" | "members" | "fees" | "completed">("all");
+  const [tab, setTab] = useState<"all" | "members" | "payouts" | "fees" | "completed">("all");
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [selectedTransaction, setSelectedTransaction] = useState<TransactionProps | null>(null);
   const [circles, setCircles] = useState<any[]>([]);
@@ -30,11 +30,11 @@ const Transactions = () => {
     try { await api.post("/circles/confirm_fee/", { circle_id }); toast.success("Kukohwa fee confirmed and logged!"); loadCircles(); refetch(); } catch (err: any) { toast.error(err?.detail || "Error"); }
   };
   const pendingFeeCircles = circles.filter((c) => c.fee_status === "pending");
-  const filteredTransactions = useMemo(() => (tab === "members" ? transactions.filter((t: any) => t.transaction_type !== "commission") : transactions), [transactions, tab]);
+  const filteredTransactions = useMemo(() => (tab === "members" ? transactions.filter((t: any) => t.transaction_type === "deposit") : tab === "payouts" ? transactions.filter((t: any) => t.transaction_type === "withdrawal") : transactions), [transactions, tab]);
   const columns = useMemo<ColumnDef<TransactionProps>[]>(() => [
     { accessorKey: "reference", header: "Transaction ID", filterFn: (row, _c, v) => !String(v || "").trim() || [row.original.reference, row.original.account_number, row.original.transaction_type, String(row.original.amount), row.original.narration || "", row.original.performed_by_username || "", row.original.created_at].some((f) => f.toLowerCase().includes(String(v).trim().toLowerCase())) },
     { accessorKey: "account_number", header: "Account Number" },
-    { accessorKey: "transaction_type", header: "Type", cell: ({ row }) => <Badge variant="secondary">{row.original.transaction_type === "commission" ? "Kukohwa Fee" : titleCase(row.original.transaction_type)}</Badge> },
+    { accessorKey: "transaction_type", header: "Type", cell: ({ row }) => <Badge variant="secondary">{row.original.transaction_type === "commission" ? "Kukohwa Fee" : row.original.transaction_type === "withdrawal" ? "Round Payout" : titleCase(row.original.transaction_type)}</Badge> },
     { accessorKey: "amount", header: "Amount", cell: ({ row }) => currency(row.original.amount) },
     { accessorKey: "narration", header: "Narration", cell: ({ row }) => <p className="max-w-48 truncate">{row.original.narration || "—"}</p> },
     { accessorKey: "performed_by_username", header: "Served by", cell: ({ row }) => row.original.performed_by_username || "—" },
@@ -63,7 +63,8 @@ const Transactions = () => {
       )}
       <div className="flex flex-wrap gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
         <button type="button" onClick={() => setTab("all")} className={"rounded-lg px-3.5 py-1.5 text-xs font-semibold " + (tab === "all" ? "bg-blue-600 text-white" : "bg-slate-100 dark:bg-slate-800")}>All Transactions ({transactions.length})</button>
-        <button type="button" onClick={() => setTab("members")} className={"rounded-lg px-3.5 py-1.5 text-xs font-semibold " + (tab === "members" ? "bg-blue-600 text-white" : "bg-slate-100 dark:bg-slate-800")}>Member Transactions ({transactions.filter((t: any) => t.transaction_type !== "commission").length})</button>
+        <button type="button" onClick={() => setTab("members")} className={"rounded-lg px-3.5 py-1.5 text-xs font-semibold " + (tab === "members" ? "bg-blue-600 text-white" : "bg-slate-100 dark:bg-slate-800")}>Contributions ({transactions.filter((t: any) => t.transaction_type === "deposit").length})</button>
+        <button type="button" onClick={() => setTab("payouts")} className={"rounded-lg px-3.5 py-1.5 text-xs font-semibold " + (tab === "payouts" ? "bg-blue-600 text-white" : "bg-slate-100 dark:bg-slate-800")}>Payouts ({transactions.filter((t: any) => t.transaction_type === "withdrawal").length})</button>
         <button type="button" onClick={() => setTab("fees")} className={"rounded-lg px-3.5 py-1.5 text-xs font-semibold " + (tab === "fees" ? "bg-blue-600 text-white" : "bg-slate-100 dark:bg-slate-800")}>Kukohwa Fees ({circles.length})</button>
         <button type="button" onClick={() => setTab("completed")} className={"rounded-lg px-3.5 py-1.5 text-xs font-semibold " + (tab === "completed" ? "bg-blue-600 text-white" : "bg-slate-100 dark:bg-slate-800")}>Completed Circles ({circles.filter((c: any) => c.is_completed).length})</button>
       </div>
@@ -91,7 +92,7 @@ const Transactions = () => {
           ))}
         </div>
       ) : (
-        <DataTable title={tab === "members" ? "Member Transactions" : "All Transactions"} btnTitle="Create Transaction" data={filteredTransactions} columns={columns} onClick={() => setIsCreateModalOpen(true)} filters="reference" searchPlaceholder="Search..." />
+        <DataTable title={tab === "members" ? "Member Contributions" : tab === "payouts" ? "Member Round Payouts" : "All Transactions"} btnTitle="Create Transaction" data={filteredTransactions} columns={columns} onClick={() => setIsCreateModalOpen(true)} filters="reference" searchPlaceholder="Search..." />
       )}
       <Modal isOpen={isCreateModalOpen} onClose={() => setIsCreateModalOpen(false)} title="Create Transaction"><TransactionForm onSuccess={() => setIsCreateModalOpen(false)} /></Modal>
       <Modal isOpen={selectedTransaction !== null} onClose={() => setSelectedTransaction(null)} title="Transaction details">

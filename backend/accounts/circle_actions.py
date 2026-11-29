@@ -117,43 +117,37 @@ def disburse_round(request):
     user = request.user
     prod = get_object_or_404(SavingsProduct, id=request.data.get("circle_id"))
     if prod.created_by_id != user.id and not (user.is_superuser or user.role in ("AD", "MA")):
-        return Response({"detail": "Only Circle Treasurer can disburse."}, status=status.HTTP_403_FORBIDDEN)
-    accounts = list(SavingsAccount.objects.filter(product=prod, membership_status="active").select_related("member").order_by("payout_position", "opened_at"))
-    target_acc_no = request.data.get("recipient_account")
-    chosen_acc = next((x for x in accounts if x.account_number == target_acc_no), None)
-    if not chosen_acc:
-        chosen_acc = next((x for x in accounts if x.payout_position == prod.current_round), accounts[0] if accounts else None)
-    if not chosen_acc:
-        return Response({"detail": "No active member found to disburse to."}, status=status.HTTP_400_BAD_REQUEST)
-    r_txns = SavingsTransaction.objects.filter(account__product=prod, transaction_type="deposit", status="confirmed", round_number=prod.current_round)
+        return Response({"detail": "Only Circle Treasurer can complete rounds."}, status=status.HTTP_403_FORBIDDEN)
+    acc_num = (request.data.get("recipient_account_number") or "").strip()
+    payout_ref = (request.data.get("payout_reference") or "").strip()
+    if not acc_num:
+        return Response({"detail": "Please select which member was paid."}, status=status.HTTP_400_BAD_REQUEST)
+    if not payout_ref:
+        return Response({"detail": "Please enter the payout receipt/reference code."}, status=status.HTTP_400_BAD_REQUEST)
+    recipient_acc = get_object_or_404(SavingsAccount, account_number=acc_num, product=prod)
+    r_txns = list(SavingsTransaction.objects.filter(account__product=prod, transaction_type="deposit", status="confirmed", round_number=prod.current_round))
     gross = sum((t.amount for t in r_txns), Decimal("0.00"))
-    fee = (gross * prod.commission_rate / Decimal("100")).quantize(Decimal("0.01"))
-    net = (gross - fee).quantize(Decimal("0.01"))
-    if round_pool <= Decimal("0.00"):
+    if gross <= Decimal("0.00"):
         return Response({"detail": f"Cannot complete Round {prod.current_round} with US$0.00 contributed."}, status=status.HTTP_400_BAD_REQUEST)
     active_accs = list(SavingsAccount.objects.filter(product=prod, membership_status="active").select_related("member"))
-    unpaid_names = []
-    for a_item in active_accs:
-        m_conf = sum((t.amount for t in r_txns if t.account_id == a_item.id), Decimal("0.00"))
-        if m_conf < prod.target_contribution:
-            unpaid_names.append(f"{a_item.member.first_name} {a_item.member.last_name}".strip())
+    unpaid_names = [f"{x.member.first_name} {x.member.last_name}".strip() for x in active_accs if sum((t.amount for t in r_txns if t.account_id == x.id), Decimal("0.00")) < prod.target_contribution]
     if unpaid_names:
-        return Response({"detail": f"Cannot complete Round {prod.current_round}: awaiting confirmed payments from {', '.join(unpaid_names)}. Remove unpaid members or approve their payments first."}, status=status.HTTP_400_BAD_REQUEST)
+        return Response({"detail": f"Awaiting confirmed payments from {', '.join(unpaid_names)} before advancing."}, status=status.HTTP_400_BAD_REQUEST)
+    fee = (gross * prod.commission_rate / Decimal("100")).quantize(Decimal("0.01"))
     if fee > Decimal("0.00") and prod.fee_status != "paid":
         return Response({"detail": f"Kukohwa {prod.commission_rate}% fee (US${fee:.2f}) must be confirmed before completing Round {prod.current_round}."}, status=status.HTTP_400_BAD_REQUEST)
-    payout_ref = (request.data.get("payout_reference") or "").strip()
+    net_payout = (gross - fee).quantize(Decimal("0.01"))
+    rec_name = f"{recipient_acc.member.first_name} {recipient_acc.member.last_name}".strip()
     with transaction.atomic():
-        chosen_acc.has_received_payout = True
-        chosen_acc.save(update_fields=["has_received_payout"])
-        RoundPayout.objects.create(
-            product=prod, round_number=prod.current_round, recipient=chosen_acc.member,
-            gross_amount=gross, fee_amount=fee, net_amount=net, payout_reference=payout_ref, disbursed_by=user
-        )
+        RoundPayout.objects.create(product=prod, round_number=prod.current_round, recipient=recipient_acc.member, gross_amount=gross, fee_amount=fee, net_amount=net_payout, payout_reference=payout_ref, disbursed_by=user)
+        SavingsTransaction.objects.create(account=recipient_acc, transaction_type="withdrawal", amount=net_payout, round_number=prod.current_round, payment_method="Round Payout", external_reference=payout_ref, narration=f"Round {prod.current_round} Payout — {prod.name} paid to {rec_name} (Ref: {payout_ref})", status="confirmed", performed_by=user)
+        recipient_acc.has_received_payout = True
+        recipient_acc.save(update_fields=["has_received_payout"])
         prod.current_round += 1
         prod.fee_status = "unpaid"
         prod.fee_reference = ""
         prod.save(update_fields=["current_round", "fee_status", "fee_reference"])
-    return Response({"current_round": prod.current_round, "recipient": f"{chosen_acc.member.first_name} {chosen_acc.member.last_name}".strip(), "net_amount": str(net)})
+    return Response({"detail": f"Paid US${net_payout:.2f} to {rec_name}! Advanced to Round {prod.current_round}."})
 
 def pay_fee(request):
     user = request.user
