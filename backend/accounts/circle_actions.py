@@ -27,7 +27,8 @@ def get_my_circles(request, member):
         is_treasurer = bool(prod.created_by_id == user.id)
         my_acc = next((x for x in all_accs if x.member_id == member.id), None)
         if my_acc and my_acc.membership_status == "removed" and not is_treasurer:
-            circles_data.append({"id": prod.id, "name": prod.name, "invite_code": prod.invite_code, "is_removed_member": True})
+            my_txns = [{"id": t.id, "amount": str(t.amount), "round_number": t.round_number, "payment_method": t.payment_method, "external_reference": t.external_reference, "created_at": t.created_at} for t in txns if t.account_id == my_acc.id and t.transaction_type == "deposit" and t.status == "confirmed"]
+            circles_data.append({"id": prod.id, "name": prod.name, "invite_code": prod.invite_code, "is_removed_member": True, "my_contributions": my_txns})
             continue
         if my_acc and my_acc.membership_status == "pending" and not is_treasurer:
             circles_data.append({"id": prod.id, "name": prod.name, "circle_type": prod.circle_type, "is_pending_member": True})

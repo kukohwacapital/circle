@@ -5,6 +5,7 @@ import { CheckCircle2, Clock, Copy, DollarSign, PlusCircle, Search, Send, Share2
 
 export default function MyCircles() {
   const [data, setData] = useState<any>(null);
+  const [notifiedRemoved, setNotifiedRemoved] = useState<Record<number, boolean>>({});
   const [loading, setLoading] = useState(true);
   const [circleName, setCircleName] = useState("");
   const [targetAmount, setTargetAmount] = useState("50");
@@ -22,6 +23,7 @@ export default function MyCircles() {
     try {
       const res: any = await api.get(q ? `/circles/my/?q=${encodeURIComponent(q)}` : "/circles/my/");
       setData(res);
+      (res?.circles || []).forEach((item: any) => { if (item.is_removed_member && !notifiedRemoved[item.id]) { toast.error(`You have been removed from "${item.name}" by the Treasurer.`); setNotifiedRemoved((prev) => ({ ...prev, [item.id]: true })); } });
     } catch (err: any) { toast.error(err?.detail || "Could not load circles"); }
     finally { setLoading(false); }
   };
@@ -142,17 +144,32 @@ export default function MyCircles() {
         {data?.circles?.map((c: any) => {
           if (c.is_removed_member) {
             return (
-              <div key={c.id} className="rounded-2xl border border-red-500/30 bg-red-500/10 p-5 flex flex-wrap items-center justify-between gap-4">
-                <div className="space-y-1 max-w-2xl">
-                  <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100">Removed from "{c.name}"</h3>
-                  <p className="text-sm text-slate-700 dark:text-slate-300">
-                    The Circle Treasurer has removed you from <strong>{c.name}</strong>. If you believe this is a mistake, please contact your Circle Treasurer or Kukohwa Support at <a href="mailto:kukohwacapital@gmail.com" className="underline font-semibold">kukohwacapital@gmail.com</a>.
-                  </p>
+              <div key={c.id} className="rounded-2xl border border-red-500/30 bg-red-500/10 p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div className="space-y-1 max-w-2xl">
+                    <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100">Removed from "{c.name}"</h3>
+                    <p className="text-sm text-slate-700 dark:text-slate-300">
+                      The Circle Treasurer has removed you from <strong>{c.name}</strong>. If you believe this is a mistake, please contact your Circle Treasurer or Kukohwa Support at <a href="mailto:kukohwacapital@gmail.com" className="underline font-semibold">kukohwacapital@gmail.com</a>.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" onClick={async () => { await api.post("/circles/join/", { invite_code: c.invite_code }); toast.success("Rejoin request sent to Treasurer!"); loadCircles(lookupCode); }} className="rounded-lg bg-blue-600 hover:bg-blue-500 px-3.5 py-2 text-xs font-semibold text-white">Request to Rejoin</button>
+                    <button type="button" onClick={async () => { await api.post("/circles/dismiss_removed/", { circle_id: c.id }); toast.success("Removed from your list."); loadCircles(lookupCode); }} className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Dismiss</button>
+                  </div>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  <button type="button" onClick={async () => { await api.post("/circles/join/", { invite_code: c.invite_code }); toast.success("Rejoin request sent to Treasurer!"); loadCircles(lookupCode); }} className="rounded-lg bg-blue-600 hover:bg-blue-500 px-3.5 py-2 text-xs font-semibold text-white">Request to Rejoin</button>
-                  <button type="button" onClick={async () => { await api.post("/circles/dismiss_removed/", { circle_id: c.id }); toast.success("Removed from your list."); loadCircles(lookupCode); }} className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Dismiss</button>
-                </div>
+                {c.my_contributions?.length > 0 && (
+                  <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 p-3.5 space-y-2">
+                    <p className="text-xs font-bold uppercase text-slate-500 dark:text-slate-400">Your Personal Contribution Record ({c.my_contributions.length})</p>
+                    <div className="space-y-1.5">
+                      {c.my_contributions.map((mc: any) => (
+                        <div key={mc.id} className="flex flex-wrap items-center justify-between gap-2 text-xs border-b last:border-b-0 border-slate-200 dark:border-slate-800 pb-1.5 last:pb-0">
+                          <span>You contributed <strong className="text-emerald-500">US${Number(mc.amount).toFixed(2)}</strong> ({mc.payment_method}{mc.external_reference ? ` • Ref: ${mc.external_reference}` : ""})</span>
+                          <span className="text-slate-500 dark:text-slate-400">Round {mc.round_number} • {new Date(mc.created_at).toLocaleString()}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             );
           }
