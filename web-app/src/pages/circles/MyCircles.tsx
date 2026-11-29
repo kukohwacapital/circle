@@ -140,6 +140,17 @@ export default function MyCircles() {
       </div>
       <div className="space-y-6">
         {data?.circles?.map((c: any) => {
+          if (c.is_pending_member) {
+            return (
+              <div key={c.id} className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-5 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100">{c.name}</h3>
+                  <p className="text-sm text-slate-600 dark:text-slate-300 mt-0.5">Your join request has been sent. You will see group balances and contribution options once the Treasurer approves your request.</p>
+                </div>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/20 px-3 py-1 text-xs font-semibold text-amber-600 dark:text-amber-300"><Clock className="w-3.5 h-3.5" /> Pending Treasurer Approval</span>
+              </div>
+            );
+          }
           const shareText = encodeURIComponent(`Join my "${c.name}" circle on Circle by Kukohwa! Use invite code: ${c.invite_code} at ${window.location.origin}`);
           return (
             <div key={c.id} className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-5 shadow-sm">

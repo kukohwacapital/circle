@@ -25,6 +25,10 @@ def get_my_circles(request, member):
         pending_members = [{"account_number": x.account_number, "name": f"{x.member.first_name} {x.member.last_name}".strip(), "membership_number": x.member.membership_number} for x in all_accs if x.membership_status == "pending"]
         txns = list(SavingsTransaction.objects.filter(account__product=prod).select_related("account__member").order_by("-created_at"))
         is_treasurer = bool(prod.created_by_id == user.id or is_super)
+        my_acc = next((x for x in all_accs if x.member_id == member.id), None)
+        if my_acc and my_acc.membership_status == "pending" and not (is_treasurer or is_advisor):
+            circles_data.append({"id": prod.id, "name": prod.name, "circle_type": prod.circle_type, "is_pending_member": True})
+            continue
         members_status, pool_total, round_pool, circle_comm = [], Decimal("0.00"), Decimal("0.00"), Decimal("0.00")
         current_recipient = None
         for idx, acc in enumerate(accounts, start=1):
@@ -79,7 +83,9 @@ def contribute_circle(request, member):
         return Response({"detail": "Amount must be greater than 0."}, status=status.HTTP_400_BAD_REQUEST)
     if not ext_ref:
         return Response({"detail": "Receipt / Reference code is required."}, status=status.HTTP_400_BAD_REQUEST)
-    acc, _ = SavingsAccount.objects.get_or_create(member=member, product=prod)
+    acc = SavingsAccount.objects.filter(member=member, product=prod).first()
+    if not acc or acc.membership_status != "active":
+        return Response({"detail": "Your join request is still pending Treasurer approval."}, status=status.HTTP_403_FORBIDDEN)
     fee = (amount * prod.commission_rate / Decimal("100")).quantize(Decimal("0.01"))
     ref = f"TXN-{datetime.now().strftime('%Y%m%d%H%M%S')}-{uuid.uuid4().hex[:6].upper()}"
     SavingsTransaction.objects.create(account=acc, transaction_type=SavingsTransaction.DEPOSIT, amount=amount, reference=ref, narration=f"Round {prod.current_round}", performed_by=request.user, status="pending", round_number=prod.current_round, payment_method=request.data.get("payment_method") or "EcoCash", external_reference=(request.data.get("external_reference") or "").strip(), commission_amount=fee)
