@@ -1,3 +1,4 @@
+import CircleHistory from "@/pages/circles/CircleHistory";
 import { createBrowserRouter } from "react-router-dom";
 // Layout component
 import { RootLayout } from "@/RootLayout.tsx";
@@ -86,6 +87,7 @@ export const router = createBrowserRouter([
           { path: "loans/edit/:loanId?", element: protectedModulePage("loans", <LoansEdit />) },
           { path: "loans/view/:loanId", element: protectedModulePage("loans", <LoansView />) },
           { path: "expenses", element: protectedModulePage("expenses", <Expenses />) },
+          { path: "circle-history", element: <CircleHistory /> },
           { path: "settings", element: <Settings /> },
           { path: "help", element: <Help /> },
           { path: "users", element: protectedModulePage("users", <Users />) },
