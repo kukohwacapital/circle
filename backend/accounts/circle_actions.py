@@ -198,7 +198,8 @@ def review_member(request):
         acc.payout_position = active_count + 1
         acc.save(update_fields=["membership_status", "payout_position"])
         return Response({"status": "active"})
-    acc.delete()
+    acc.membership_status = "removed"
+    acc.save(update_fields=["membership_status"])
     return Response({"status": "declined"})
 
 def dismiss_removed(request):
