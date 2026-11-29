@@ -37,7 +37,7 @@ const Transactions = () => {
       const res: any = await api.get("/circles/my/?all=1");
       setCircles(res?.circles || []);
     } catch {
-      /* ignore for standard members */
+      /* ignore */
     }
   };
 
@@ -152,23 +152,38 @@ const Transactions = () => {
       </div>
 
       {tab === "fees" ? (
-
-{circles.map((c: any) => (
-))}
-{circles.length === 0 && (
-)}
-
-Circle Name	Invite Code	Round	Round Pot	Kukohwa Fee	Fee Reference	Status	Action
-{c.name}
-	{c.invite_code}	Round {c.current_round}	US${Number(c.round_pool).toFixed(2)}	US${Number(c.round_fee).toFixed(2)}	{c.fee_reference || "—"}		{c.fee_status === "pending" && (
-)}
-No circles found.
-
-) : (
-<DataTable
-title={tab === "members" ? "Member Transactions" : "All Transactions"}
-btnTitle="Create Transaction"
-data={filteredTransactions}
+        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 divide-y divide-slate-200 dark:divide-slate-800">
+          {circles.map((c: any) => (
+            <div key={c.id} className="p-4 flex flex-wrap items-center justify-between gap-4 hover:bg-slate-50 dark:hover:bg-slate-800/40">
+              <div className="space-y-0.5">
+                <p className="font-bold text-slate-900 dark:text-slate-100">{c.name} <span className="font-mono text-xs font-normal text-slate-500">({c.invite_code})</span></p>
+                <p className="text-xs text-slate-600 dark:text-slate-300">
+                  Round {c.current_round} • Round Pot: <strong>US${Number(c.round_pool).toFixed(2)}</strong> • Kukohwa Fee: <strong className="text-emerald-500">US${Number(c.round_fee).toFixed(2)}</strong> • Ref: <span className="font-mono">{c.fee_reference || "—"}</span>
+                </p>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <span className={"rounded-full px-2.5 py-0.5 text-xs font-semibold " + (c.fee_status === "paid" ? "bg-emerald-500/20 text-emerald-500" : c.fee_status === "pending" ? "bg-amber-500/20 text-amber-500" : "bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400")}>
+                  {titleCase(c.fee_status)}
+                </span>
+                <button type="button" onClick={() => setSelectedCircle(c)} className="inline-flex items-center gap-1 rounded-lg border border-slate-300 dark:border-slate-700 px-2.5 py-1.5 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800">
+                  <Eye className="w-3.5 h-3.5" /> View
+                </button>
+                {c.fee_status === "pending" && (
+                  <button type="button" onClick={() => handleConfirmFee(c.id)} className="rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-white">
+                    Approve
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
+          {circles.length === 0 && <div className="p-6 text-center text-sm text-slate-500">No circles found.</div>}
+        </div>
+      ) : (
+        <DataTable
+          title={tab === "members" ? "Member Transactions" : "All Transactions"}
+          btnTitle="Create Transaction"
+          data={filteredTransactions}
+Use code with caution.
 columns={columns}
 onClick={() => setIsCreateModalOpen(true)}
 filters="reference"
@@ -187,7 +202,7 @@ Processed by{selectedTransaction.performed_by_username || "—"}
 Date and time{formatDate(selectedTransaction.created_at)}
 Narration{selectedTransaction.narration || "—"}
 }
-<Modal isOpen={selectedCircle !== null} onClose={() => setSelectedCircle(null)} title={selectedCircle ? ${selectedCircle.name} — Circle Records : "Circle Records"}>
+<Modal isOpen={selectedCircle !== null} onClose={() => setSelectedCircle(null)} title={selectedCircle ? selectedCircle.name + " — Circle Records" : "Circle Records"}>
 {selectedCircle && (
 
 
