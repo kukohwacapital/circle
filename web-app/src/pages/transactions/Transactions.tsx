@@ -140,16 +140,18 @@ const Transactions = () => {
       )}
 
       <div className="flex flex-wrap gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
-        <button type="button" onClick={() => setTab("all")} className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${tab === "all" ? "bg-blue-600 text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"}`}>
+        <button type="button" onClick={() => setTab("all")} className={"rounded-lg px-3.5 py-1.5 text-xs font-semibold transition " + (tab === "all" ? "bg-blue-600 text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300")}>
           All Transactions ({transactions.length})
         </button>
-<button type="button" onClick={() => setTab("members")} className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${tab === "members" ? "bg-blue-600 text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"`}>
-Member Transactions ({transactions.filter((t: any) => t.transaction_type !== "commission").length})
+        <button type="button" onClick={() => setTab("members")} className={"rounded-lg px-3.5 py-1.5 text-xs font-semibold transition " + (tab === "members" ? "bg-blue-600 text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300")}>
+          Member Transactions ({transactions.filter((t: any) => t.transaction_type !== "commission").length})
+        </button>
+        <button type="button" onClick={() => setTab("fees")} className={"rounded-lg px-3.5 py-1.5 text-xs font-semibold transition " + (tab === "fees" ? "bg-blue-600 text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300")}>
+          Kukohwa Fees ({circles.length})
+        </button>
+      </div>
 
-<button type="button" onClick={() => setTab("fees")} className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${tab === "fees" ? "bg-blue-600 text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"`}>
-Kukohwa Fees ({circles.length})
-
-{tab === "fees" ? (
+      {tab === "fees" ? (
 
 {circles.map((c: any) => (
 ))}
