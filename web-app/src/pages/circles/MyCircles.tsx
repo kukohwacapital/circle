@@ -217,8 +217,8 @@ export default function MyCircles() {
                   </div>
                   {c.fee_status === "unpaid" && (
                     <div className="flex gap-2">
-                      <input className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 px-3 py-1.5 text-xs" placeholder="EcoCash/InnBucks Fee Ref" value={feeRefs[c.id] || ""} onChange={(e) => setFeeRefs({ ...feeRefs, [c.id]: e.target.value })} />
-                      <button type="button" onClick={() => handlePayFee(c.id)} className="rounded-lg bg-amber-600 hover:bg-amber-500 px-3 py-1.5 text-xs font-semibold text-white">Pay Circle Fee</button>
+                      <input className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 px-3 py-1.5 text-xs" placeholder="EcoCash/InnBucks Fee Ref (Required)" required value={feeRefs[c.id] || ""} onChange={(e) => setFeeRefs({ ...feeRefs, [c.id]: e.target.value })} />
+                      <button type="button" disabled={!(feeRefs[c.id] || "").trim()} onClick={() => handlePayFee(c.id)} className="rounded-lg bg-amber-600 hover:bg-amber-500 disabled:opacity-50 disabled:cursor-not-allowed px-3 py-1.5 text-xs font-semibold text-white">Pay Circle Fee</button>
                     </div>
                   )}
                   {c.fee_status === "pending" && data?.is_super_admin && (

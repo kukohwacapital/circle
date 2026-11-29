@@ -160,7 +160,10 @@ def pay_fee(request):
     prod = get_object_or_404(SavingsProduct, id=request.data.get("circle_id"))
     if prod.created_by_id != user.id and not (user.is_superuser or user.role in ("AD", "MA")):
         return Response({"detail": "Not authorized."}, status=status.HTTP_403_FORBIDDEN)
-    prod.fee_reference = (request.data.get("fee_reference") or "").strip()
+    fee_ref = (request.data.get("fee_reference") or "").strip()
+    if not fee_ref:
+        return Response({"detail": "Please enter the EcoCash, InnBucks, or payment reference code before submitting."}, status=status.HTTP_400_BAD_REQUEST)
+    prod.fee_reference = fee_ref
     prod.fee_status = "pending"
     prod.save(update_fields=["fee_reference", "fee_status"])
     return Response({"fee_status": prod.fee_status})
