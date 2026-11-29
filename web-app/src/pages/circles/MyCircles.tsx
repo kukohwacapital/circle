@@ -224,7 +224,7 @@ export default function MyCircles() {
                   <button type="button" onClick={() => handleContribute(c.id, c.target_contribution)} className="rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium py-1.5 px-3">Submit Payment</button>
                 </div>
               </div>
-              {(c.is_treasurer || data?.is_advisor) && c.pending_members?.length > 0 && (
+              {c.is_treasurer && c.pending_members?.length > 0 && (
                 <div className="rounded-xl border border-purple-500/30 bg-purple-500/10 p-3.5 space-y-2">
                   <p className="text-xs font-bold uppercase text-purple-700 dark:text-purple-300">Pending Join Requests ({c.pending_members.length})</p>
                   {c.pending_members.map((pm: any) => (

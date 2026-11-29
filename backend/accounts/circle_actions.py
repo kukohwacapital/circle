@@ -24,7 +24,7 @@ def get_my_circles(request, member):
         accounts = [x for x in all_accs if x.membership_status == "active"]
         pending_members = [{"account_number": x.account_number, "name": f"{x.member.first_name} {x.member.last_name}".strip(), "membership_number": x.member.membership_number} for x in all_accs if x.membership_status == "pending"]
         txns = list(SavingsTransaction.objects.filter(account__product=prod).select_related("account__member").order_by("-created_at"))
-        is_treasurer = bool(prod.created_by_id == user.id or is_super)
+        is_treasurer = bool(prod.created_by_id == user.id)
         my_acc = next((x for x in all_accs if x.member_id == member.id), None)
         if my_acc and my_acc.membership_status == "pending" and not (is_treasurer or is_advisor):
             circles_data.append({"id": prod.id, "name": prod.name, "circle_type": prod.circle_type, "is_pending_member": True})
@@ -182,8 +182,10 @@ def review_member(request):
     user = request.user
     acc = get_object_or_404(SavingsAccount, account_number=request.data.get("account_number"))
     prod = acc.product
-    if prod.created_by_id != user.id and not (user.is_superuser or user.role in ("AD", "MA", "CA")):
+    if prod.created_by_id != user.id:
         return Response({"detail": "Only Treasurer or Circle Advisor can approve join requests."}, status=status.HTTP_403_FORBIDDEN)
+    if acc.member.email == user.email:
+        return Response({"detail": "You cannot approve your own join request."}, status=status.HTTP_403_FORBIDDEN)
     if request.data.get("decision") == "approve":
         active_count = SavingsAccount.objects.filter(product=prod, membership_status="active").count()
         acc.membership_status = "active"
