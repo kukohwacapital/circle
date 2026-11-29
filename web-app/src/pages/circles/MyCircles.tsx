@@ -257,26 +257,28 @@ export default function MyCircles() {
                 const raised = Number(c.pool_total || 0);
                 const goal = Number(c.target_contribution || 0);
                 const hasGoal = goal > 0;
-                const pct = hasGoal ? Math.min(100, Math.round((raised / goal) * 100)) : 100;
+                const rawPct = hasGoal ? Math.round((raised / goal) * 100) : 100;
+                const barWidth = Math.min(100, rawPct);
                 const remaining = hasGoal ? Math.max(0, goal - raised) : 0;
+                const extra = hasGoal ? Math.max(0, raised - goal) : 0;
                 return (
                   <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 space-y-3">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
                       <div>
                         <span className="text-xl font-extrabold text-emerald-500">US${raised.toFixed(2)}</span>
                         <span className="text-xs text-slate-600 dark:text-slate-300 ml-1.5">
-                          {hasGoal ? <>raised of <strong>US${goal.toFixed(2)}</strong> goal ({pct}%)</> : "raised • Open Shared Pool (contribute any amount anytime)"}
+                          {hasGoal ? <>raised of <strong>US${goal.toFixed(2)}</strong> goal ({rawPct}%)</> : "raised • Open Shared Pool (contribute any amount anytime)"}
                         </span>
                       </div>
                       {hasGoal && (
                         <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-                          {remaining === 0 ? "Goal Reached! 🎉" : `US$${remaining.toFixed(2)} to go`}
+                          {extra > 0 ? `Goal Exceeded by US$${extra.toFixed(2)}! 🎉` : remaining === 0 ? "Goal Reached! 🎉" : `US$${remaining.toFixed(2)} to go`}
                         </span>
                       )}
                     </div>
                     {hasGoal && (
                       <div className="h-3 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
-                        <div className="h-full rounded-full bg-gradient-to-r from-blue-500 to-emerald-500 transition-all duration-500" style={{ width: `${pct}%` }} />
+                        <div className="h-full rounded-full bg-gradient-to-r from-blue-500 to-emerald-500 transition-all duration-500" style={{ width: `${barWidth}%` }} />
                       </div>
                     )}
                     {c.is_treasurer && c.members?.length > 0 && Number(c.round_pool) > 0 && (
