@@ -23,7 +23,7 @@ export default function MyCircles() {
     try {
       const res: any = await api.get(q ? `/circles/my/?q=${encodeURIComponent(q)}` : "/circles/my/");
       setData(res);
-      (res?.circles || []).forEach((item: any) => { if (item.is_removed_member && !notifiedRemoved[item.id]) { toast.error(`You have been removed from "${item.name}" by the Treasurer.`, { toastId: `removed-${item.id}` }); setNotifiedRemoved((prev) => ({ ...prev, [item.id]: true })); } });
+      (res?.circles || []).forEach((item: any) => { if (item.is_removed_member && !notifiedRemoved[item.id]) { toast.error(`You have been removed from "${item.name}" by the Treasurer.`, { toastId: `removed-${item.id}` }); setNotifiedRemoved((prev) => ({ ...prev, [item.id]: true })); } if (item.is_declined_member && !notifiedRemoved[item.id]) { toast.error(`Your request to join "${item.name}" was declined by the Treasurer.`, { toastId: `declined-${item.id}` }); setNotifiedRemoved((prev) => ({ ...prev, [item.id]: true })); } });
     } catch (err: any) { toast.error(err?.detail || "Could not load circles"); }
     finally { setLoading(false); }
   };
@@ -142,7 +142,7 @@ export default function MyCircles() {
       </div>
       <div className="space-y-6">
         {data?.circles?.map((c: any) => {
-          if (c.is_removed_member) {
+          if (c.is_removed_member || c.is_declined_member) {
             return (
               <div key={c.id} className="rounded-2xl border border-red-500/30 bg-red-500/10 p-5 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-4">
@@ -153,8 +153,8 @@ export default function MyCircles() {
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <button type="button" onClick={async () => { await api.post("/circles/join/", { invite_code: c.invite_code }); toast.success("Rejoin request sent to Treasurer!"); loadCircles(lookupCode); }} className="rounded-lg bg-blue-600 hover:bg-blue-500 px-3.5 py-2 text-xs font-semibold text-white">Request to Rejoin</button>
-                    <button type="button" onClick={async () => { await api.post("/circles/dismiss_removed/", { circle_id: c.id }); toast.success("Removed from your list."); loadCircles(lookupCode); }} className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Dismiss</button>
+                    <button type="button" onClick={async () => { await api.post("/circles/join/", { invite_code: c.invite_code }); toast.success("Rejoin request sent to Treasurer!"); loadCircles(lookupCode); }} className="rounded-lg bg-blue-600 hover:bg-blue-500 px-3.5 py-2 text-xs font-semibold text-white">{c.is_declined_member ? "Request Again" : "Request to Rejoin"}</button>
+                    <button type="button" onClick={async () => { await api.post("/circles/dismiss_removed/", { circle_id: c.id }); toast.success("Removed from your list."); loadCircles(lookupCode); }} className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Delete from My Circles</button>
                   </div>
                 </div>
                 {c.my_contributions?.length > 0 && (

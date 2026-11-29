@@ -26,9 +26,9 @@ def get_my_circles(request, member):
         txns = list(SavingsTransaction.objects.filter(account__product=prod).select_related("account__member").order_by("-created_at"))
         is_treasurer = bool(prod.created_by_id == user.id)
         my_acc = next((x for x in all_accs if x.member_id == member.id), None)
-        if my_acc and my_acc.membership_status == "removed" and not is_treasurer:
+        if my_acc and my_acc.membership_status in ("removed", "declined") and not is_treasurer:
             my_txns = [{"id": t.id, "amount": str(t.amount), "round_number": t.round_number, "payment_method": t.payment_method, "external_reference": t.external_reference, "created_at": t.created_at} for t in txns if t.account_id == my_acc.id and t.transaction_type == "deposit" and t.status == "confirmed"]
-            circles_data.append({"id": prod.id, "name": prod.name, "invite_code": prod.invite_code, "is_removed_member": True, "my_contributions": my_txns})
+            circles_data.append({"id": prod.id, "name": prod.name, "invite_code": prod.invite_code, "is_removed_member": my_acc.membership_status == "removed", "is_declined_member": my_acc.membership_status == "declined", "my_contributions": my_txns})
             continue
         if my_acc and my_acc.membership_status == "pending" and not is_treasurer:
             circles_data.append({"id": prod.id, "name": prod.name, "circle_type": prod.circle_type, "is_pending_member": True})
@@ -77,7 +77,7 @@ def join_circle(request, member):
     if not prod:
         return Response({"detail": "Invalid Circle invite code."}, status=status.HTTP_404_NOT_FOUND)
     acc, created = SavingsAccount.objects.get_or_create(member=member, product=prod, defaults={"payout_position": 999, "membership_status": "pending"})
-    if not created and acc.membership_status == "removed":
+    if not created and acc.membership_status in ("removed", "declined"):
         acc.membership_status = "pending"
         acc.save(update_fields=["membership_status"])
     return Response({"id": prod.id, "name": prod.name, "membership_status": acc.membership_status}, status=status.HTTP_200_OK)
@@ -198,11 +198,13 @@ def review_member(request):
         acc.payout_position = active_count + 1
         acc.save(update_fields=["membership_status", "payout_position"])
         return Response({"status": "active"})
-    acc.membership_status = "removed"
+    acc.membership_status = "declined"
     acc.save(update_fields=["membership_status"])
     return Response({"status": "declined"})
 
 def dismiss_removed(request):
     member = _get_or_create_member(request.user)
-    SavingsAccount.objects.filter(member=member, product_id=request.data.get("circle_id"), membership_status="removed").delete()
+    accs = SavingsAccount.objects.filter(member=member, product_id=request.data.get("circle_id"), membership_status__in=("removed", "declined"))
+    SavingsTransaction.objects.filter(account__in=accs).delete()
+    accs.delete()
     return Response({"status": "dismissed"})
