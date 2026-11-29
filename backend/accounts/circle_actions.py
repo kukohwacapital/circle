@@ -49,7 +49,7 @@ def get_my_circles(request, member):
             pool_total += all_conf
             round_pool += conf
             st = "pending" if pend else ("confirmed" if conf >= prod.target_contribution and prod.target_contribution > 0 else ("partial" if conf > 0 else "unpaid"))
-            can_remove = bool(is_treasurer and prod.created_by_id != getattr(getattr(acc.member, "user_account", None), "id", None) and not acc.has_received_payout)
+            can_remove = bool(is_treasurer and prod.created_by_id != getattr(getattr(acc.member, "user_account", None), "id", None) and conf == 0)
             members_status.append({"account_number": acc.account_number, "membership_number": acc.member.membership_number, "name": f"{acc.member.first_name} {acc.member.last_name}".strip(), "payout_position": idx, "has_received_payout": acc.has_received_payout, "confirmed_total": str(conf), "status": st, "can_remove": can_remove})
         for t in txns:
             if t.status == "confirmed":
@@ -129,6 +129,16 @@ def disburse_round(request):
     gross = sum((t.amount for t in r_txns), Decimal("0.00"))
     fee = (gross * prod.commission_rate / Decimal("100")).quantize(Decimal("0.01"))
     net = (gross - fee).quantize(Decimal("0.01"))
+    if round_pool <= Decimal("0.00"):
+        return Response({"detail": f"Cannot complete Round {prod.current_round} with US$0.00 contributed."}, status=status.HTTP_400_BAD_REQUEST)
+    active_accs = list(SavingsAccount.objects.filter(product=prod, membership_status="active").select_related("member"))
+    unpaid_names = []
+    for a_item in active_accs:
+        m_conf = sum((t.amount for t in r_txns if t.account_id == a_item.id), Decimal("0.00"))
+        if m_conf < prod.target_contribution:
+            unpaid_names.append(f"{a_item.member.first_name} {a_item.member.last_name}".strip())
+    if unpaid_names:
+        return Response({"detail": f"Cannot complete Round {prod.current_round}: awaiting confirmed payments from {', '.join(unpaid_names)}. Remove unpaid members or approve their payments first."}, status=status.HTTP_400_BAD_REQUEST)
     if fee > Decimal("0.00") and prod.fee_status != "paid":
         return Response({"detail": f"Kukohwa {prod.commission_rate}% fee (US${fee:.2f}) must be confirmed before completing Round {prod.current_round}."}, status=status.HTTP_400_BAD_REQUEST)
     payout_ref = (request.data.get("payout_reference") or "").strip()
