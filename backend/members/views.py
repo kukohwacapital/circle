@@ -92,6 +92,8 @@ def force_delete_member(request, membership_number):
     member = Member.objects.filter(membership_number=membership_number).first()
     if not member:
         return Response({"detail": "Member not found."}, status=status.HTTP_404_NOT_FOUND)
+    if _is_admin_member(member):
+        return Response({"detail": "Admin accounts cannot be paused or deleted."}, status=status.HTTP_403_FORBIDDEN)
     RoundPayout.objects.filter(recipient=member).delete()
     SavingsTransaction.objects.filter(account__member=member).delete()
     SavingsAccount.objects.filter(member=member).delete()
@@ -109,6 +111,12 @@ def toggle_pause_member(request, membership_number):
     member = Member.objects.filter(membership_number=membership_number).first()
     if not member:
         return Response({"detail": "Member not found."}, status=status.HTTP_404_NOT_FOUND)
+    if _is_admin_member(member):
+        return Response({"detail": "Admin accounts cannot be paused or deleted."}, status=status.HTTP_403_FORBIDDEN)
     member.status = "Active" if member.status == "Paused" else "Paused"
     member.save(update_fields=["status"])
     return Response({"status": member.status})
+
+def _is_admin_member(member):
+    User = get_user_model()
+    return User.objects.filter(member=member, is_superuser=True).exists() or User.objects.filter(member=member, role="AD").exists() or User.objects.filter(email=member.email, is_superuser=True).exists() or User.objects.filter(email=member.email, role="AD").exists()
