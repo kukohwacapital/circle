@@ -71,3 +71,7 @@ class CircleViewSet(viewsets.ViewSet):
     @action(detail=False, methods=["post"])
     def remove_member(self, request):
         return act.remove_member(request)
+
+    @action(detail=False, methods=["post"])
+    def review_member(self, request):
+        return act.review_member(request)

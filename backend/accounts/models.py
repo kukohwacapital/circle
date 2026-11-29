@@ -67,6 +67,7 @@ class SavingsAccount(models.Model):
     is_active = models.BooleanField(default=True)
     payout_position = models.PositiveIntegerField(default=1)
     has_received_payout = models.BooleanField(default=False)
+    membership_status = models.CharField(max_length=20, default="active")
     opened_at = models.DateTimeField(auto_now_add=True)
 
     def save(self, *args, **kwargs):

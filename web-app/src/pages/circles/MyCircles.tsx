@@ -38,7 +38,7 @@ export default function MyCircles() {
     if (!inviteCode.trim()) return;
     try {
       const res: any = await api.post("/circles/join/", { invite_code: inviteCode });
-      toast.success(`Joined "${res.name}"!`); setInviteCode(""); loadCircles();
+      toast.success(res.membership_status === "pending" ? `Join request sent for "${res.name}"! Waiting for Treasurer approval.` : `Joined "${res.name}"!`); setInviteCode(""); loadCircles();
     } catch (err: any) { toast.error(err?.detail || "Invalid invite code"); }
   };
   const handleContribute = async (circleId: number, defaultAmt: string) => {
@@ -77,6 +77,13 @@ export default function MyCircles() {
       await api.post("/circles/delete_circle/", { circle_id });
       toast.success("Circle deleted."); loadCircles(lookupCode);
     } catch (err: any) { toast.error(err?.detail || "Could not delete"); }
+  };
+  const handleReviewMember = async (account_number: string, decision: "approve" | "decline") => {
+    try {
+      await api.post("/circles/review_member/", { account_number, decision });
+      toast.success(decision === "approve" ? "Member approved!" : "Join request declined.");
+      loadCircles(lookupCode);
+    } catch (err: any) { toast.error(err?.detail || "Action failed"); }
   };
   const handleRemoveMember = async (account_number: string, name: string) => {
     if (!window.confirm(`Remove ${name} from this circle?`)) return;
@@ -192,6 +199,20 @@ export default function MyCircles() {
                   <button type="button" onClick={() => handleContribute(c.id, c.target_contribution)} className="rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium py-1.5 px-3">Submit Payment</button>
                 </div>
               </div>
+              {(c.is_treasurer || data?.is_advisor) && c.pending_members?.length > 0 && (
+                <div className="rounded-xl border border-purple-500/30 bg-purple-500/10 p-3.5 space-y-2">
+                  <p className="text-xs font-bold uppercase text-purple-300">Pending Join Requests ({c.pending_members.length})</p>
+                  {c.pending_members.map((pm: any) => (
+                    <div key={pm.account_number} className="flex flex-wrap items-center justify-between gap-2 bg-slate-900/80 rounded-lg px-3 py-2 text-sm">
+                      <div><span className="font-semibold">{pm.name}</span> <span className="font-mono text-xs text-slate-400">({pm.membership_number})</span></div>
+                      <div className="flex gap-2">
+                        <button type="button" onClick={() => handleReviewMember(pm.account_number, "approve")} className="inline-flex items-center gap-1 rounded-md bg-emerald-600 hover:bg-emerald-500 px-2.5 py-1 text-xs font-medium text-white"><CheckCircle2 className="w-3.5 h-3.5" /> Approve</button>
+                        <button type="button" onClick={() => handleReviewMember(pm.account_number, "decline")} className="inline-flex items-center gap-1 rounded-md bg-red-600 hover:bg-red-500 px-2.5 py-1 text-xs font-medium text-white"><XCircle className="w-3.5 h-3.5" /> Decline</button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
               {c.is_treasurer && c.pending_contributions?.length > 0 && (
                 <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 space-y-2">
                   <p className="text-xs font-bold uppercase text-amber-400">Pending Treasurer Approvals ({c.pending_contributions.length})</p>
