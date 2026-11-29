@@ -60,9 +60,9 @@ User = get_user_model()
 
 class RegisterSerializer(serializers.ModelSerializer):
     confirm_password = serializers.CharField(write_only=True)
-    national_id = serializers.CharField(required=True)
-    phone_number = serializers.CharField(required=True)
-    residential_address = serializers.CharField(required=True)
+    national_id = serializers.CharField(write_only=True, required=True)
+    phone_number = serializers.CharField(write_only=True, required=True)
+    residential_address = serializers.CharField(write_only=True, required=True)
 
     class Meta:
         model = User
