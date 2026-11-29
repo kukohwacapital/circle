@@ -77,7 +77,7 @@ const columns: ColumnDef<MemberProps>[] = [
       const handleDelete = async () => {
         if (!window.confirm(`Delete member ${row.original.first_name} (${row.original.membership_number}) and their login account?`)) return;
         try {
-          await api.delete(`/members/${row.original.membership_number}/`);
+          await api.post(`/members/${row.original.membership_number}/remove_profile/`);
           toast.success("Member deleted.");
           window.location.reload();
         } catch (err: any) {
