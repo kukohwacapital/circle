@@ -113,7 +113,7 @@ export default function MyCircles() {
       </div>
       {data?.is_advisor && (
         <form onSubmit={(e) => { e.preventDefault(); loadCircles(lookupCode); }} className="flex gap-2 rounded-xl border border-purple-500/30 bg-purple-500/10 p-3">
-          <input className="flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm uppercase" placeholder="Advisor Lookup: Enter client's Circle Invite Code (e.g. CIR-E9FB3)" value={lookupCode} onChange={(e) => setLookupCode(e.target.value)} />
+          <input className="flex-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-900 px-3 py-2 text-sm uppercase" placeholder="Advisor Lookup: Enter client's Circle Invite Code (e.g. CIR-E9FB3)" value={lookupCode} onChange={(e) => setLookupCode(e.target.value)} />
           <button type="submit" className="inline-flex items-center gap-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 px-4 py-2 text-sm font-medium text-white"><Search className="w-4 h-4" /> Inspect Circle</button>
         </form>
       )}
@@ -121,10 +121,10 @@ export default function MyCircles() {
         <form onSubmit={handleCreate} className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3">
           <h2 className="font-semibold flex items-center gap-2"><PlusCircle className="w-4 h-4 text-blue-500" /> Start a New Circle</h2>
           <div className="grid grid-cols-3 gap-2">
-            <input className="col-span-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm" placeholder="Circle name (e.g. Monthly Mukando)" value={circleName} onChange={(e) => setCircleName(e.target.value)} required />
-            <input type="number" step="0.01" className="rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm" placeholder="USD Target" value={targetAmount} onChange={(e) => setTargetAmount(e.target.value)} required />
+            <input className="col-span-2 rounded-lg border border-slate-300 dark:border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm" placeholder="Circle name (e.g. Monthly Mukando)" value={circleName} onChange={(e) => setCircleName(e.target.value)} required />
+            <input type="number" step="0.01" className="rounded-lg border border-slate-300 dark:border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm" placeholder="USD Target" value={targetAmount} onChange={(e) => setTargetAmount(e.target.value)} required />
           </div>
-          <select className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-900 px-3 py-2 text-sm" value={circleType} onChange={(e) => setCircleType(e.target.value)}>
+          <select className="w-full rounded-lg border border-slate-300 dark:border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-900 dark:text-slate-100 px-3 py-2 text-sm" value={circleType} onChange={(e) => setCircleType(e.target.value)}>
             <option value="rotating">Rotating Mukando (Members take turns receiving pot)</option>
             <option value="goal">Shared Goal Pool (Save together toward one goal)</option>
           </select>
@@ -133,7 +133,7 @@ export default function MyCircles() {
         <form onSubmit={handleJoin} className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3 flex flex-col justify-between">
           <div className="space-y-3">
             <h2 className="font-semibold flex items-center gap-2"><Users className="w-4 h-4 text-emerald-500" /> Join an Existing Circle</h2>
-            <input className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm uppercase" placeholder="Enter invite code (e.g. CIR-4821)" value={inviteCode} onChange={(e) => setInviteCode(e.target.value)} required />
+            <input className="w-full rounded-lg border border-slate-300 dark:border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm uppercase" placeholder="Enter invite code (e.g. CIR-4821)" value={inviteCode} onChange={(e) => setInviteCode(e.target.value)} required />
           </div>
           <button type="submit" className="w-full rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-medium py-2 text-sm">Join Circle</button>
         </form>
@@ -147,12 +147,12 @@ export default function MyCircles() {
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-xl font-bold">{c.name}</h3>
-                    <span className="rounded-full bg-slate-800 px-2.5 py-0.5 text-xs text-slate-300">{c.circle_type === "rotating" ? `Round ${c.current_round} of ${Math.max(c.total_rounds, 1)}` : "Shared Goal"}</span>
+                    <span className="rounded-full bg-slate-200 dark:bg-slate-800 px-2.5 py-0.5 text-xs text-slate-700 dark:text-slate-700 dark:text-slate-300">{c.circle_type === "rotating" ? `Round ${c.current_round} of ${Math.max(c.total_rounds, 1)}` : "Shared Goal"}</span>
                     {c.is_treasurer && <span className="inline-flex items-center gap-1 rounded-full bg-blue-500/15 px-2.5 py-0.5 text-xs font-medium text-blue-400"><ShieldCheck className="w-3.5 h-3.5" /> Treasurer</span>}
                     {c.is_treasurer && <button type="button" onClick={() => handleDeleteCircle(c.id, c.name)} className="inline-flex items-center gap-1 rounded-full bg-red-500/10 hover:bg-red-500/20 px-2.5 py-0.5 text-xs text-red-400"><Trash2 className="w-3 h-3" /> Delete</button>}
                   </div>
                   <div className="flex flex-wrap items-center gap-3 mt-1.5 text-xs text-slate-400">
-                    <span>Code: <strong className="font-mono text-slate-200">{c.invite_code}</strong></span>
+                    <span>Code: <strong className="font-mono text-slate-800 dark:text-slate-200">{c.invite_code}</strong></span>
                     <button type="button" onClick={() => { navigator.clipboard.writeText(c.invite_code); toast.info("Copied!"); }} className="inline-flex items-center gap-1 text-blue-400 hover:underline"><Copy className="w-3 h-3" /> Copy</button>
                     <a href={`https://wa.me{shareText}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-emerald-400 hover:underline"><Share2 className="w-3 h-3" /> Share on WhatsApp</a>
                     <span>• Target: <strong>US${Number(c.target_contribution).toFixed(2)}</strong></span>
@@ -167,12 +167,12 @@ export default function MyCircles() {
               {c.is_treasurer && Number(c.round_fee) > 0 && (
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm">
                   <div>
-                    <span className="font-semibold text-amber-300 flex items-center gap-1.5"><DollarSign className="w-4 h-4" /> Kukohwa Round Fee: US${Number(c.round_fee).toFixed(2)} ({c.fee_status.toUpperCase()})</span>
-                    {c.fee_reference && <span className="text-xs text-slate-300">Ref: {c.fee_reference}</span>}
+                    <span className="font-semibold text-amber-700 dark:text-amber-300 flex items-center gap-1.5"><DollarSign className="w-4 h-4" /> Kukohwa Round Fee: US${Number(c.round_fee).toFixed(2)} ({c.fee_status.toUpperCase()})</span>
+                    {c.fee_reference && <span className="text-xs text-slate-700 dark:text-slate-300">Ref: {c.fee_reference}</span>}
                   </div>
                   {c.fee_status === "unpaid" && (
                     <div className="flex gap-2">
-                      <input className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs" placeholder="EcoCash/InnBucks Fee Ref" value={feeRefs[c.id] || ""} onChange={(e) => setFeeRefs({ ...feeRefs, [c.id]: e.target.value })} />
+                      <input className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-900 dark:text-slate-100 px-3 py-1.5 text-xs" placeholder="EcoCash/InnBucks Fee Ref" value={feeRefs[c.id] || ""} onChange={(e) => setFeeRefs({ ...feeRefs, [c.id]: e.target.value })} />
                       <button type="button" onClick={() => handlePayFee(c.id)} className="rounded-lg bg-amber-600 hover:bg-amber-500 px-3 py-1.5 text-xs font-semibold text-white">Pay Circle Fee</button>
                     </div>
                   )}
@@ -191,12 +191,12 @@ export default function MyCircles() {
                   </div>
                   {c.is_treasurer && c.members?.length > 0 && (
                     <div className="grid sm:grid-cols-3 gap-2 pt-1">
-                      <select className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium" value={payoutRecipients[c.id] || c.members.find((x: any) => x.payout_position === c.current_round)?.account_number || c.members[0]?.account_number} onChange={(e) => setPayoutRecipients({ ...payoutRecipients, [c.id]: e.target.value })}>
+                      <select className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-900 dark:text-slate-100 px-3 py-1.5 text-xs font-medium" value={payoutRecipients[c.id] || c.members.find((x: any) => x.payout_position === c.current_round)?.account_number || c.members[0]?.account_number} onChange={(e) => setPayoutRecipients({ ...payoutRecipients, [c.id]: e.target.value })}>
                         {c.members.map((m: any) => (
                           <option key={m.account_number} value={m.account_number}>Pay #{m.payout_position} {m.name} {m.has_received_payout ? "(Already Paid)" : ""}</option>
                         ))}
                       </select>
-                      <input className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs" placeholder="Payout Ref / Note (Optional)" value={payoutRefs[c.id] || ""} onChange={(e) => setPayoutRefs({ ...payoutRefs, [c.id]: e.target.value })} />
+                      <input className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-900 dark:text-slate-100 px-3 py-1.5 text-xs" placeholder="Payout Ref / Note (Optional)" value={payoutRefs[c.id] || ""} onChange={(e) => setPayoutRefs({ ...payoutRefs, [c.id]: e.target.value })} />
                       <button type="button" onClick={() => handleDisburse(c.id, c.members.find((x: any) => x.payout_position === c.current_round)?.account_number || c.members[0]?.account_number)} className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 px-3.5 py-1.5 text-xs font-semibold text-white"><Send className="w-3.5 h-3.5" /> Pay US${Number(c.net_round_payout).toFixed(2)} & Complete Round {c.current_round}</button>
                     </div>
                   )}
@@ -205,19 +205,19 @@ export default function MyCircles() {
               <div className="rounded-xl bg-slate-50 dark:bg-slate-950/60 p-3.5 border border-slate-200 dark:border-slate-800">
                 <p className="text-xs font-semibold uppercase text-slate-400 mb-2">Log Your Contribution {c.circle_type === "rotating" ? `(Round ${c.current_round})` : ""}</p>
                 <div className="grid sm:grid-cols-4 gap-2">
-                  <input type="number" step="0.01" className="rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-1.5 text-sm" value={contribAmounts[c.id] ?? c.target_contribution} onChange={(e) => setContribAmounts({ ...contribAmounts, [c.id]: e.target.value })} />
-                  <select className="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-900 px-3 py-1.5 text-sm" value={contribMethods[c.id] || "EcoCash"} onChange={(e) => setContribMethods({ ...contribMethods, [c.id]: e.target.value })}>
+                  <input type="number" step="0.01" className="rounded-lg border border-slate-300 dark:border-slate-300 dark:border-slate-700 bg-transparent px-3 py-1.5 text-sm" value={contribAmounts[c.id] ?? c.target_contribution} onChange={(e) => setContribAmounts({ ...contribAmounts, [c.id]: e.target.value })} />
+                  <select className="rounded-lg border border-slate-300 dark:border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-900 dark:text-slate-100 px-3 py-1.5 text-sm" value={contribMethods[c.id] || "EcoCash"} onChange={(e) => setContribMethods({ ...contribMethods, [c.id]: e.target.value })}>
                     <option value="EcoCash">EcoCash</option><option value="InnBucks">InnBucks</option><option value="Cash">Cash</option><option value="Bank Transfer">Bank Transfer</option>
                   </select>
-                  <input className="rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-1.5 text-sm" placeholder="Receipt / Ref Code (Required)" required value={contribRefs[c.id] || ""} onChange={(e) => setContribRefs({ ...contribRefs, [c.id]: e.target.value })} />
+                  <input className="rounded-lg border border-slate-300 dark:border-slate-300 dark:border-slate-700 bg-transparent px-3 py-1.5 text-sm" placeholder="Receipt / Ref Code (Required)" required value={contribRefs[c.id] || ""} onChange={(e) => setContribRefs({ ...contribRefs, [c.id]: e.target.value })} />
                   <button type="button" onClick={() => handleContribute(c.id, c.target_contribution)} className="rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium py-1.5 px-3">Submit Payment</button>
                 </div>
               </div>
               {(c.is_treasurer || data?.is_advisor) && c.pending_members?.length > 0 && (
                 <div className="rounded-xl border border-purple-500/30 bg-purple-500/10 p-3.5 space-y-2">
-                  <p className="text-xs font-bold uppercase text-purple-300">Pending Join Requests ({c.pending_members.length})</p>
+                  <p className="text-xs font-bold uppercase text-purple-700 dark:text-purple-300">Pending Join Requests ({c.pending_members.length})</p>
                   {c.pending_members.map((pm: any) => (
-                    <div key={pm.account_number} className="flex flex-wrap items-center justify-between gap-2 bg-slate-900/80 rounded-lg px-3 py-2 text-sm">
+                    <div key={pm.account_number} className="flex flex-wrap items-center justify-between gap-2 bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-sm">
                       <div><span className="font-semibold">{pm.name}</span> <span className="font-mono text-xs text-slate-400">({pm.membership_number})</span></div>
                       <div className="flex gap-2">
                         <button type="button" onClick={() => handleReviewMember(pm.account_number, "approve")} className="inline-flex items-center gap-1 rounded-md bg-emerald-600 hover:bg-emerald-500 px-2.5 py-1 text-xs font-medium text-white"><CheckCircle2 className="w-3.5 h-3.5" /> Approve</button>
@@ -231,7 +231,7 @@ export default function MyCircles() {
                 <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 space-y-2">
                   <p className="text-xs font-bold uppercase text-amber-400">Pending Treasurer Approvals ({c.pending_contributions.length})</p>
                   {c.pending_contributions.map((p: any) => (
-                    <div key={p.id} className="flex flex-wrap items-center justify-between gap-2 bg-slate-900/80 rounded-lg px-3 py-2 text-sm">
+                    <div key={p.id} className="flex flex-wrap items-center justify-between gap-2 bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-sm">
                       <div><span className="font-semibold">{p.member_name}</span> • <span className="text-emerald-400 font-bold">US${Number(p.amount).toFixed(2)}</span> via {p.payment_method} {p.external_reference && <span className="font-mono text-xs text-slate-400">(Ref: {p.external_reference})</span>}</div>
                       <div className="flex gap-2">
                         <button type="button" onClick={() => handleReview(p.id, "confirmed")} className="inline-flex items-center gap-1 rounded-md bg-emerald-600 hover:bg-emerald-500 px-2.5 py-1 text-xs font-medium text-white"><CheckCircle2 className="w-3.5 h-3.5" /> Confirm</button>
@@ -263,9 +263,9 @@ export default function MyCircles() {
                   <p className="text-xs font-bold uppercase text-emerald-400">Completed Round Payouts ({c.payout_history.length})</p>
                   <div className="space-y-1.5">
                     {c.payout_history.map((hp: any) => (
-                      <div key={hp.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-900/70 px-3 py-2 text-xs">
+                      <div key={hp.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 px-3 py-2 text-xs">
                         <div>
-                          <span className="font-bold text-blue-400">Round {hp.round_number}</span> • Paid to <span className="font-semibold text-slate-100">{hp.recipient_name}</span>
+                          <span className="font-bold text-blue-400">Round {hp.round_number}</span> • Paid to <span className="font-semibold text-slate-900 dark:text-slate-100">{hp.recipient_name}</span>
                           {hp.payout_reference && <span className="ml-1.5 font-mono text-slate-400">(Ref: {hp.payout_reference})</span>}
                         </div>
                         <div className="text-right">
