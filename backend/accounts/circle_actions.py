@@ -26,7 +26,10 @@ def get_my_circles(request, member):
         txns = list(SavingsTransaction.objects.filter(account__product=prod).select_related("account__member").order_by("-created_at"))
         is_treasurer = bool(prod.created_by_id == user.id)
         my_acc = next((x for x in all_accs if x.member_id == member.id), None)
-        if my_acc and my_acc.membership_status == "pending" and not (is_treasurer or is_advisor):
+        if my_acc and my_acc.membership_status == "removed" and not is_treasurer:
+            circles_data.append({"id": prod.id, "name": prod.name, "invite_code": prod.invite_code, "is_removed_member": True})
+            continue
+        if my_acc and my_acc.membership_status == "pending" and not is_treasurer:
             circles_data.append({"id": prod.id, "name": prod.name, "circle_type": prod.circle_type, "is_pending_member": True})
             continue
         members_status, pool_total, round_pool, circle_comm = [], Decimal("0.00"), Decimal("0.00"), Decimal("0.00")
@@ -73,6 +76,9 @@ def join_circle(request, member):
     if not prod:
         return Response({"detail": "Invalid Circle invite code."}, status=status.HTTP_404_NOT_FOUND)
     acc, created = SavingsAccount.objects.get_or_create(member=member, product=prod, defaults={"payout_position": 999, "membership_status": "pending"})
+    if not created and acc.membership_status == "removed":
+        acc.membership_status = "pending"
+        acc.save(update_fields=["membership_status"])
     return Response({"id": prod.id, "name": prod.name, "membership_status": acc.membership_status}, status=status.HTTP_200_OK)
 
 def contribute_circle(request, member):
@@ -194,3 +200,8 @@ def review_member(request):
         return Response({"status": "active"})
     acc.delete()
     return Response({"status": "declined"})
+
+def dismiss_removed(request):
+    member = _get_or_create_member(request.user)
+    SavingsAccount.objects.filter(member=member, product_id=request.data.get("circle_id"), membership_status="removed").delete()
+    return Response({"status": "dismissed"})
